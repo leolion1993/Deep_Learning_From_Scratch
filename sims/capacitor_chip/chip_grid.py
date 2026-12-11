@@ -298,3 +298,22 @@ def heat_neighbors(grid, healed):
         flat_g[n] = np.maximum(flat_g[n] - np.maximum(loss, 0), 0)
         weight_index = n % flat_cap.size          # which weight this cell is part of
         flat_cap[weight_index] = flat_cap[weight_index] * (1 - heal_cap_leak)
+
+
+def use_standard_design():
+    # THE STANDARD DESIGN, as decided so far, all in one place.
+    # "global" lets this function change the settings at the top of the file.
+    global wear_on, flash_endurance, heal_on, heal_mode, flag_level
+    global heal_drift, heal_cap_leak, pump_up_bias, pump_up_spread, pump_trim_error
+    wear_on = True              # flash wears out with writes...
+    flash_endurance = 1000      # ...scaled down so it shows up in short runs
+    heal_on = True              # heal during training only,
+    heal_mode = "flagged"       # only cells the comparator flags,
+    flag_level = 0.35           # (a pulse that moved less than 35% of a step)
+                                # using 1 spare per 16 cells
+    heal_drift = 0.05           # each heal drifts its 2 neighbors by ~5%
+    heal_cap_leak = 0.1         # and their caps leak 10%
+    pump_up_bias = 0.05         # pumps are uneven: up ~5% stronger chip-wide
+    pump_up_spread = 0.05       # plus ~5% random per pump...
+    pump_trim_error = 0.005     # ...but every synapse has a trim cell, and
+                                # power-on calibration leaves only ~0.5% error

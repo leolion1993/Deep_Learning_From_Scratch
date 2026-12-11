@@ -224,14 +224,9 @@ def main():
     print("PART 4: THE WHOLE DESIGN. Flash + capacitor weights, no converters,")
     print("        2 hidden layers, trained on chip, cap filter K=16, flash wear on")
     print("        (endurance scaled to 1,000), comparator-flagged healing with")
-    print("        1 spare per 16 cells, 5% heat drift on neighbors.")
-    chip.wear_on = True
-    chip.flash_endurance = 1000
-    chip.heal_on = True
-    chip.heal_mode = "flagged"
-    chip.flag_level = 0.35
-    chip.heal_drift = 0.05
-    chip.heal_cap_leak = 0.1
+    print("        1 spare per 16 cells, 5% heat drift on neighbors, uneven pumps")
+    print("        fixed by power-on calibration with 1 trim cell per synapse.")
+    chip.use_standard_design()        # see chip_grid.py: includes the trim cells
     acc = train(2, "analog", "analog", K=16, chip_weights=True)
     print("   test accuracy:", round(acc, 2), "%   (", round(time.time() - start), "s )")
     digits.wear_report(last_grids)

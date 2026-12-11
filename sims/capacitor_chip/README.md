@@ -34,6 +34,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
 | `mnist_smart_healing.py` | Which cells to heal: every cell in turn, only cells the comparator flags (with spares), or flagged cells healed in place with no spares. About 12 minutes. |
 | `mnist_no_converters.py` | Passing signals layer to layer with no converters: fixed offsets, random noise, a capacitor filter, deeper networks, sigmoid vs clamped ReLU, and finally the whole design together. About 15 minutes. |
 | `mnist_uneven_pumps.py` | What if each pump's "up" packets are bigger than its "down" packets? Sweep the unevenness on the whole design, and try a calibration fix. About 12 minutes. |
+| `mnist_depth.py` | How deep can a converter-free chip go? Better starting weights + skip connections, 4 to 16 layers, perfect math vs converter-free vs the whole chip. About 16 minutes. |
 | `attention_demo.py` | Part 2: "the cat sat on the mat because it was tired", and who "it" is, with the caps leaking over time. |
 
 ## How to run it in Codespaces
@@ -61,6 +62,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
    python mnist_smart_healing.py
    python mnist_no_converters.py
    python mnist_uneven_pumps.py
+   python mnist_depth.py
    ```
    If `mnist_chip.py` says `No module named 'numpy'`, type `pip install numpy` and try again.
 5. When you're done, go back to your own branch with `cd ../..` and then `git checkout main`.
@@ -272,9 +274,10 @@ It needs smaller nudges (learning rate 0.01).
 
 **The whole design together** (part 4): flash + capacitor weights, no converters, 2 hidden layers,
 trained on chip, cap filter, wear on (endurance 1,000), comparator-flagged healing with 1 spare per
-16 cells, and 5% heat drift. Result: **96.40%** test accuracy, with 0 worn-out cells out of 179,220,
-39,653 heals (cells were flagged at about 11% wear), and about 49 writes per cell on average.
-(An earlier version of the sim got 96.71%. The difference comes from different random draws, not the design.)
+16 cells, and 5% heat drift. Now that uneven pumps with trim-cell calibration are part of the standard design (all the standard
+settings live in `use_standard_design()` in `chip_grid.py`), the result is **96.45%** test accuracy,
+with 0 worn-out cells out of 179,220, 39,587 heals (cells were flagged at about 11% wear), and about
+49 writes per cell on average.
 
 **Uneven charge pumps (`mnist_uneven_pumps.py`).** Each pump pushes charge up with one transistor and
 down with another, so "up" packets can be bigger than "down" packets. Then the up and down nudges a
@@ -300,6 +303,33 @@ converters, flash + capacitor weights, wear, flagged healing with spares, heat d
   in one more flash cell so it stays analog, adjusts the down-pump until it does. With a 0.5% leftover
   error, even 20% unevenness gives the same accuracy as perfect pumps. The cost is one extra flash
   cell per synapse and a short calibration routine that reuses parts the synapse already has.
+
+**How deep can it go? (`mnist_depth.py`).** Two standard tricks fix the deep-training problem from
+above:
+- **Better starting weights (He initialization):** each layer's starting weights are scaled to its
+  number of inputs, so signals don't fade or blow up as they pass through the layers.
+- **Skip connections:** each hidden layer *adds* its result onto its input instead of replacing it.
+  Signals and blame get a straight shortcut through the whole stack. On the chip that's just joining
+  two currents on one wire.
+
+Clamped ReLU, 2 passes. "Whole chip" is the full standard design.
+
+| Hidden layers | Perfect math | Converter-free | Whole chip | Worn-out cells |
+|---|---|---|---|---|
+| 4 | 95.2% | 95.7% | 96.1% | 0 |
+| 8 | 95.4% | 95.9% | 96.1% | 0 |
+| 12 | 94.9% | 95.3% | 95.5% | 0 |
+| 16 | 93.8% | 95.2% | **96.4%** | 0 |
+
+- **No depth limit showed up through 16 layers.** With skip connections and the cap filter, noise
+  doesn't pile up, because each layer only adds a small correction on top of a signal that passes
+  straight through.
+- **The noisy chip did slightly better than perfect math at every depth.** Don't read this as "noise
+  is good" in general. With only 2 passes of training, a little noise acts like a shake that helps
+  training (a known effect, used on purpose in digital training too). With longer training, perfect
+  math would likely catch up.
+- The real limit is still out there. Next steps would be more layers, wider layers, or turning the
+  noise up until it breaks.
 
 **Attention:** fresh caps pick "cat" at 90% (digital: 86%), and the same grid picks "mat" for
 "...it was flat". As the caps leak, the pick blurs: 85% after 100 microseconds, 60% after 500,
