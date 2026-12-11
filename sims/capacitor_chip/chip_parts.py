@@ -190,8 +190,12 @@ def flash_pulse(s, direction):
         # "down" means: push the MINUS cell up.
         pulse_cell(s["minus"])
     # If either cell is getting full, rewrite the pair from scratch.
-    if (s["plus"]["g"] > refresh_level * cell_max(s["plus"])
-            or s["minus"]["g"] > refresh_level * cell_max(s["minus"])):
+    # (Only if BOTH cells hold something: if one is empty, the weight is just
+    # at the top of its range and a rewrite would change nothing.)
+    nearly_full = (s["plus"]["g"] > refresh_level * cell_max(s["plus"])
+                   or s["minus"]["g"] > refresh_level * cell_max(s["minus"]))
+    both_used = min(s["plus"]["g"], s["minus"]["g"]) > flash_step
+    if nearly_full and both_used:
         refresh(s)
 
 

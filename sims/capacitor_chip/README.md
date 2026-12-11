@@ -15,7 +15,7 @@ This folder simulates the chip design leo came up with on 2026-12-11:
   becomes the new spare.
 
 Claude wrote this code (an exception to the "leo types it" rule) so leo can review it.
-It's plain Python with no extra installs. **All physical numbers are made up** but in a plausible
+The small sims are plain Python with no extra installs. The digit test uses numpy (see below). **All physical numbers are made up** but in a plausible
 range. They're in "weight units", like the weights in the lesson files, not real volts.
 
 ## The files
@@ -27,6 +27,9 @@ range. They're in "weight units", like the weights in the lesson files, not real
 | `xor_network.py` | Lesson 2 XOR network (A, B, output), digital and on the chip. |
 | `sweep.py` | Experiments: changes one chip setting at a time and counts how often XOR gets learned, plus flash wear. Takes about 3 minutes. |
 | `wear_and_healing.py` | A long "keep learning" run where the beach rule keeps changing, with and without healing. |
+| `get_mnist.py` | Downloads the handwritten digit pictures (MNIST, 11 MB) into `data/`. Run it once. Not saved in git. |
+| `chip_grid.py` | The same chip as `chip_parts.py`, but for a whole grid of weights at once, using numpy (see below). |
+| `mnist_chip.py` | The big test: a 784 → 100 → 10 network reads handwritten digits, digital vs chip, then with wear, with and without healing. About 6 minutes. |
 | `attention_demo.py` | Part 2: "the cat sat on the mat because it was tired", and who "it" is, with the caps leaking over time. |
 
 ## How to run it in Codespaces
@@ -48,11 +51,31 @@ range. They're in "weight units", like the weights in the lesson files, not real
    python attention_demo.py
    python wear_and_healing.py
    python sweep.py
+   python get_mnist.py
+   python mnist_chip.py
    ```
+   If `mnist_chip.py` says `No module named 'numpy'`, type `pip install numpy` and try again.
 5. When you're done, go back to your own branch with `cd ../..` and then `git checkout main`.
 
 To try your own experiment, change a number at the top of `chip_parts.py` (for example
 `leak_per_step = 0.01`) and run `xor_network.py` again.
+
+## numpy in 2 minutes (used by `chip_grid.py` and `mnist_chip.py`)
+
+The digit network has about 80,000 weights. Doing them one at a time with Python `for` loops, like
+`chip_parts.py` does, would take hours. **numpy** is an add-on that does math on a whole table of
+numbers in one go, about 100x faster. You only need a few pieces to read the code:
+
+| Code | Meaning |
+|---|---|
+| `import numpy as np` | load numpy, and call it `np` for short |
+| `a = np.zeros((3, 4))` | a table (numpy calls it an "array") of 3 rows x 4 columns, all 0 |
+| `a + 1`, `a * 2` | math on every number in the table at once, no loop needed |
+| `a[1, 2]` | row 1, column 2 |
+| `x @ W` | inputs `x` go in on the rows of weight grid `W`, and each column adds up input x weight. That's Ohm + Kirchhoff for a whole layer, in one line. |
+| `mask = a > 0.5` | a table of True/False, one for each number |
+| `a[mask] = 0` | change only the numbers where `mask` is True |
+| `np.where(mask, b, c)` | take from `b` where True, from `c` where False |
 
 ## What came out (results from the runs)
 
@@ -67,7 +90,7 @@ The sweep only *counts* wear. Worn cells don't get worse there (see the wear sec
 
 1. **Nudge size matters most for wear.** With your lesson's learning rate of 0.5, one nudge is
    bigger than the overflow level, so almost every step fires a pulse: up, down, up, down
-   ("ping-pong"). That's about 1,550 pulses per weight. At 0.2, one cell hit 10,477 writes, which is
+   ("ping-pong"). That's about 1,500 pulses per weight. At 0.2, one cell hit 10,477 writes, which is
    past the endurance limit. At 0.1 (with more epochs) the cap does its job, soaking up the wiggles,
    and it's about 130 pulses per weight. **Rule: one nudge must be much smaller than the overflow level.**
 2. **The charge-pump packet size has to be small.** A nudge smaller than half a packet rounds to
@@ -91,14 +114,39 @@ does nothing. The endurance is scaled down to 1,000 writes so it happens in a sh
 neuron has to relearn a new rule every round, for 20 rounds.
 
 - **No healing:** the worst cells reach 100% wear in round 7. The neuron still gets 8 of 8 through
-  round 8, then drops to 4 to 6 of 8 days from round 9 on and never recovers. Stuck cells also make things worse: the comparator
-  keeps firing pulses that do nothing, so writes balloon to about 73,000.
+  round 8, then drops to 3 or 4 of 8 days from round 10 on and never recovers. Stuck cells also make
+  things worse: the comparator keeps firing pulses that do nothing, so writes balloon to about 78,000.
 - **Healing:** 8 of 8 in every round. The worst cell never passes about 5% wear. It took 160 heals
   (one cell every 2,000 steps), and about 10,000 writes in total, including the copies into spares.
 - Even healing one cell every 8,000 steps (40 heals in all) kept it at 8 of 8.
 
 So a single spare per group, healed slowly in rotation, is enough to keep learning going forever in
 this sim. The copy step is the only cost: it adds one write and a little copy error each time.
+
+**Handwritten digits (`mnist_chip.py`).** A 784 → 100 → 10 network (79,510 weights) learns to
+read MNIST digits in 3 passes over the 60,000 training pictures, then is tested on 10,000 pictures
+it has never seen. For this network the flash step is 0.01 (about 200 steps across the weight
+range, roughly an 8-bit weight), because its weights are much smaller than the beach neuron's.
+
+| Version | Test pictures read correctly |
+|---|---|
+| Digital, perfect math | 97.33% |
+| Chip (flash + capacitor) | 97.13% |
+| Chip, wear on (endurance 1,000), no healing | 97.09% |
+| Chip, wear on, healing | 97.10% |
+
+- **The chip is only 0.2 points behind perfect math** on a real task, while learning directly in
+  analog with noisy, imprecise flash pulses.
+- **Wear is very uneven.** The average flash cell took about 55 writes, but the busiest took about
+  4,000. Every one of the busiest cells is in the small **output layer** (10 neurons, 1,010 weights).
+  No hidden-layer cell went past about 850.
+- **Here wear barely hurt.** With endurance scaled to 1,000, 586 cells (0.4%) wore out, all in the
+  output layer, and accuracy only dipped from 97.13% to 97.09%. A big network shrugs off a few dead
+  cells. In 3 passes, healing had almost nothing to rescue. Healing does start to matter when a
+  chip keeps learning for a long time, like in the beach test above.
+- **Healing everything evenly is wasteful.** It took about 1.8 million heals, which added about
+  7 copy writes per cell, to protect a few hundred busy cells. A smarter chip would heal only the busy
+  cells, for example only the output layer, or any cell whose write counter passes a limit.
 
 **Attention:** fresh caps pick "cat" at 90% (digital: 86%), and the same grid picks "mat" for
 "...it was flat". As the caps leak, the pick blurs: 85% after 100 microseconds, 60% after 500,
@@ -110,4 +158,6 @@ process, so leak is harmless there, and after about 10 ms the grid has cleared i
 - Real circuit physics (voltages, transistor curves, temperature). Everything is in weight units.
 - How the chip computes the backward blame for hidden neurons. It's assumed to exist.
 - Heat from healing one cell disturbing its neighbors, or how long a heal takes.
+- Pumping once per picture. The digit test sends each batch of 10 pictures' nudges to the pumps
+  together, to run faster.
 - Speed and energy. A next step could add time per step and energy per pulse.
