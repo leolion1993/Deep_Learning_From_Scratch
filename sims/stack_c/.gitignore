@@ -1,0 +1,4 @@
+# Python makes this cache folder when one file imports another. Not needed in git.
+__pycache__/
+# The downloaded digit pictures (get_mnist.py fetches them again)
+data/
