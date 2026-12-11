@@ -50,6 +50,68 @@ leak_per_step = 0.001     # fraction of the cap's charge lost each time step
 read_noise = 0.0          # random wobble added every time a weight is read
 
 flash_endurance = 10000   # a flash cell wears out after roughly this many writes
+wear_on = False           # False: only COUNT writes. True: worn cells get worse
+                          # (wear_and_healing.py turns this on)
+
+
+# ---------------------------------------------------------------------------
+# ONE FLASH CELL
+# ---------------------------------------------------------------------------
+# Each flash cell is its own little dict:
+#   "g"        what it stores (its conductance, in weight units)
+#   "writes"   writes since it was last healed (this is what wears it)
+#   "lifetime" every write it has ever had
+#   "heals"    how many times it has been healed with heat
+#
+# WEAR (only when wear_on = True): every write traps a few electrons in the
+# cell's insulating layer. As "writes" gets close to flash_endurance:
+#   - pulses get SMALLER (trapped charge pushes back)
+#   - pulses get SLOPPIER (more random)
+#   - the cell can't hold as much (its top end shrinks)
+# At the endurance limit a pulse does nothing at all: the cell is stuck.
+
+def new_cell(value):
+    return {"g": value, "writes": 0, "lifetime": 0, "heals": 0}
+
+
+def wear(cell):
+    # 0.0 = brand new, 1.0 = worn out
+    if not wear_on:
+        return 0.0
+    return min(cell["writes"] / flash_endurance, 1.0)
+
+
+def cell_max(cell):
+    return flash_max * (1 - 0.5 * wear(cell))
+
+
+def count_write(cell):
+    cell["writes"] = cell["writes"] + 1
+    cell["lifetime"] = cell["lifetime"] + 1
+
+
+def pulse_cell(cell):
+    # One programming pulse pushes the cell UP a bit.
+    w = wear(cell)
+    step = flash_step * (1 - w) * (1 + random.gauss(0, flash_step_noise * (1 + 3 * w)))
+    if step < 0:
+        step = 0.0
+    cell["g"] = min(cell["g"] + step, cell_max(cell))
+    count_write(cell)
+
+
+def program_cell(cell, value):
+    # Erase the cell, then "program and verify": pulse, compare its current
+    # to the target with a comparator, pulse again... until close enough.
+    # A worn cell lands less accurately.
+    w = wear(cell)
+    if w >= 1.0:
+        count_write(cell)       # a dead cell won't take the new value
+        return
+    cell["g"] = min(value + random.gauss(0, program_noise * (1 + 3 * w)), cell_max(cell))
+    if cell["g"] < 0:
+        cell["g"] = 0.0
+    count_write(cell)
 
 
 # ---------------------------------------------------------------------------
@@ -60,16 +122,16 @@ def new_synapse(start_weight):
     s = {}
     # Program the flash pair to the starting weight.
     # A positive weight goes in the plus cell, a negative one in the minus cell.
+    s["plus"] = new_cell(0.0)
+    s["minus"] = new_cell(0.0)
     if start_weight >= 0:
-        s["plus"] = start_weight + random.gauss(0, program_noise)
-        s["minus"] = 0.0
+        program_cell(s["plus"], start_weight)
+        count_write(s["minus"])
     else:
-        s["plus"] = 0.0
-        s["minus"] = -start_weight + random.gauss(0, program_noise)
+        count_write(s["plus"])
+        program_cell(s["minus"], -start_weight)
     s["cap"] = 0.0                                   # capacitor starts at the middle
     s["pump_strength"] = 1 + random.gauss(0, pump_mismatch)   # this synapse's pump
-    s["plus_writes"] = 1                             # count the first programming
-    s["minus_writes"] = 1
     s["pulses"] = 0                                  # flash pulses from overflow
     s["refreshes"] = 0                               # full rewrites of the pair
     return s
@@ -79,8 +141,12 @@ def new_synapse(start_weight):
 # READING THE WEIGHT (what the summing wire "sees")
 # ---------------------------------------------------------------------------
 
+def flash_weight(s):
+    return s["plus"]["g"] - s["minus"]["g"]
+
+
 def read_weight(s):
-    weight = s["plus"] - s["minus"] + s["cap"]
+    weight = flash_weight(s) + s["cap"]
     if read_noise > 0:
         weight = weight + random.gauss(0, read_noise)
     return weight
@@ -115,38 +181,68 @@ def comparator(s):
 
 
 def flash_pulse(s, direction):
-    # One programming pulse. Its size is random-ish (flash_step_noise).
-    step = flash_step * (1 + random.gauss(0, flash_step_noise))
-    if step < 0:
-        step = 0.0
     s["pulses"] = s["pulses"] + 1
     if direction == "up":
         # Flash is easy to push UP, so "up" means: push the plus cell up.
-        s["plus"] = min(s["plus"] + step, flash_max)
-        s["plus_writes"] = s["plus_writes"] + 1
+        pulse_cell(s["plus"])
     else:
         # Pushing a cell DOWN needs a block erase, so instead
         # "down" means: push the MINUS cell up.
-        s["minus"] = min(s["minus"] + step, flash_max)
-        s["minus_writes"] = s["minus_writes"] + 1
+        pulse_cell(s["minus"])
     # If either cell is getting full, rewrite the pair from scratch.
-    if s["plus"] > refresh_level * flash_max or s["minus"] > refresh_level * flash_max:
+    if (s["plus"]["g"] > refresh_level * cell_max(s["plus"])
+            or s["minus"]["g"] > refresh_level * cell_max(s["minus"])):
         refresh(s)
 
 
 def refresh(s):
     # Erase both cells and program the same weight back in, small.
     # Example: plus=14.5, minus=13.0 (weight 1.5) becomes plus=1.5, minus=0.
-    weight = s["plus"] - s["minus"]
+    weight = flash_weight(s)
     if weight >= 0:
-        s["plus"] = weight + random.gauss(0, program_noise)
-        s["minus"] = 0.0
+        program_cell(s["plus"], weight)
+        program_cell(s["minus"], 0.0)
     else:
-        s["plus"] = 0.0
-        s["minus"] = -weight + random.gauss(0, program_noise)
-    s["plus_writes"] = s["plus_writes"] + 1
-    s["minus_writes"] = s["minus_writes"] + 1
+        program_cell(s["plus"], 0.0)
+        program_cell(s["minus"], -weight)
     s["refreshes"] = s["refreshes"] + 1
+
+
+# ---------------------------------------------------------------------------
+# HEALING: copy -> heat -> swap, with one rotating spare cell per group
+# ---------------------------------------------------------------------------
+# Heating a flash cell ("thermal annealing") frees the trapped electrons, so
+# the wear goes away. But the same heat lets the STORED electrons escape too,
+# so the cell's value is scrambled. So we never heat a cell that's in use:
+#   1. COPY its value into the group's spare flash cell (program and verify,
+#      comparing currents, so it stays analog). A capacitor can't be the
+#      backup: it would leak away during the milliseconds of heating.
+#   2. SWAP: the spare takes the cell's place in the synapse.
+#   3. HEAT the old cell. It's healed, its value is garbage, and it becomes
+#      the group's new spare.
+# The chip keeps running the whole time, and each cell gets healed in turn.
+
+def new_heal_group(synapses):
+    # A group = some synapses + ONE spare cell + a pointer saying whose turn it is.
+    slots = []
+    for s in synapses:
+        slots.append([s, "plus"])        # [which synapse, which side]
+        slots.append([s, "minus"])
+    return {"slots": slots, "spare": new_cell(0.0), "next": 0}
+
+
+def heal_next(group):
+    s, side = group["slots"][group["next"]]   # whose turn it is
+    old = s[side]
+    spare = group["spare"]
+    program_cell(spare, old["g"])     # 1. copy into the spare
+    s[side] = spare                   # 2. swap it in
+    old["writes"] = 0                 # 3. heat: wear is gone...
+    old["g"] = random.uniform(0, flash_max)   # ...but so is its value
+    old["heals"] = old["heals"] + 1
+    group["spare"] = old              # healed cell waits as the new spare
+    group["next"] = (group["next"] + 1) % len(group["slots"])
+    # ^ % means "remainder": it wraps the pointer back to 0 after the last slot
 
 
 def leak(s):
@@ -195,7 +291,7 @@ def wear_report(synapses):
     for s in synapses:
         total_pulses = total_pulses + s["pulses"]
         total_refreshes = total_refreshes + s["refreshes"]
-        most_writes = max(most_writes, s["plus_writes"], s["minus_writes"])
+        most_writes = max(most_writes, s["plus"]["lifetime"], s["minus"]["lifetime"])
     print("  flash pulses per weight (average):", round(total_pulses / len(synapses), 1))
     print("  full rewrites (refreshes), all weights:", total_refreshes)
     print("  most writes on any one flash cell:", most_writes,

@@ -36,7 +36,7 @@ def try_settings(label, changes):
         a, b, out = net
         for s in a + b + out:
             total_pulses = total_pulses + s["pulses"]
-            worst_cell = max(worst_cell, s["plus_writes"], s["minus_writes"])
+            worst_cell = max(worst_cell, s["plus"]["lifetime"], s["minus"]["lifetime"])
 
     for name in saved:                          # put the old values back
         setattr(chip, name, saved[name])
