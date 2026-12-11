@@ -1,0 +1,47 @@
+
+1) AS SIMULATED (parts 1 and 2), 130 nm
+   flash pair, 2 cells W 0.42 L 4                    6.69 um^2
+   flash select switches (spare swap), 2 min         1.38 um^2
+   pump current sources, 2 x W 0.42 L 4              6.69 um^2
+   pump steering switches, 4 min                     2.76 um^2
+   row x column coincidence (AND) switches, 4 min    2.76 um^2
+   cap read + its twin, 2 x W 0.42 L 40             56.37 um^2
+   reset switch to the middle, 1 min                 0.69 um^2
+   comparator access switch, 2 min                   1.38 um^2
+   well spacing (N and P in one cell)                3.00 um^2
+   comparator (9 transistors) + bias                 2.34 um^2  (37.4 shared by 16)
+   spare synapse (1 per 16 cells)                    0.42 um^2  (6.7 shared by 16)
+   cap 100 fF as a MOS capacitor                    14.12 um^2
+   devices 98.6 um^2  x 1.4 for wiring and wells  ->  138 um^2 per weight
+
+2) WITH THE FIXES FROM THE SIMULATIONS, 130 nm
+   flash pair, 2 cells W 0.42 L 4                    6.69 um^2
+   flash select switches (spare swap), 2 min         1.38 um^2
+   pump current sources, 2 x W 0.42 L 2              3.93 um^2
+   pump steering switches, 4 min                     2.76 um^2
+   row x column coincidence (AND) switches, 4 min    2.76 um^2
+   cap read + twin, 2 x W 0.42 L 6 (row/7 wire)      9.45 um^2
+   reset switch to the middle, 1 min                 0.69 um^2
+   comparator access switch, 2 min                   1.38 um^2
+   well spacing (N and P in one cell)                2.00 um^2
+   comparator (9 transistors) + bias                 2.34 um^2  (37.4 shared by 16)
+   spare synapse (1 per 16 cells)                    0.42 um^2  (6.7 shared by 16)
+   cap 100 fF as a MIM capacitor                        0       (60 um^2 of MIM, stacked on top)
+   (the MIM cap is bigger than the transistors under it, so IT sets the size)
+   devices 33.8 um^2  x 1.4 for wiring and wells  ->  60 um^2 per weight
+
+3) SCALED TO 40 nm (estimate)
+   transistors and wiring: about 18 um^2
+   the 100 fF cap as MIM/MOM above them: 60 um^2
+   -> the CAP sets the size at 40 nm: about 60 um^2 per weight, unless the cap
+      shrinks. With a 25 fF cap (needs ~4x less charge sharing per packet,
+      plausible at 40 nm where switches are tiny): about 18 um^2
+
+4) 10 MILLION WEIGHTS (synapses only; neurons, routing between tiles,
+   flash high-voltage circuits and I/O add roughly 30% more)
+   130 nm, as simulated        138 um^2/weight ->   17.9 cm^2 chip  (too big for one chip)
+   130 nm, with fixes           60 um^2/weight ->    7.8 cm^2 chip  (one chip)
+   40 nm, 100 fF cap            60 um^2/weight ->    7.8 cm^2 chip  (one chip)
+   40 nm, 25 fF cap             18 um^2/weight ->    2.4 cm^2 chip  (one chip)
+   (Biggest practical chips are about 8 cm^2. Our earlier guess was 7.6 um^2
+    per weight -> 1.1 cm^2.)

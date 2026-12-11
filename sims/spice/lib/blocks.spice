@@ -1,0 +1,184 @@
+* blocks.spice : the circuit building blocks, one ".subckt" each.
+*
+* HOW TO READ SPICE (2-minute version)
+*   *  at the start of a line          a comment, the simulator ignores it
+*   ;  in the middle of a line         also a comment
+*   .subckt NAME pin pin pin ...       start of a reusable block ("sub-circuit")
+*   .ends                              end of that block
+*   X... pins... NAME                  use a block (an "instance" of it)
+*   C1 a b 50f                         a capacitor between wires a and b, 50 femtofarads
+*   R1 a b 100k                        a resistor, 100 kilo-ohms
+*   V1 a b 0.5                         a battery: wire a is 0.5 V above wire b
+*   I1 a b 10n                         a current source pushing 10 nA from a to b
+*   E1 out 0 in 0 1                    an ideal "copy machine": V(out) = 1 x V(in)
+*   {x}                                a parameter (a number filled in later)
+*   Unit letters: f=1e-15  p=1e-12  n=1e-9  u=1e-6  m=1e-3  k=1e3  meg=1e6
+*
+* Every wire is just a name (vdd, cap, col...). "0" is ground, 0 volts.
+* Transistor pins are always:   drain  gate  source  body
+*
+* Supply: vdd = 1.8 V.  All transistors are SkyWater 130 nm, 1.8 V types.
+
+* ---------------------------------------------------------------------------
+* nmos / pmos: a real sky130 transistor plus a tiny battery on its gate.
+* That battery ("dvt") shifts its switch-on voltage (threshold) a little.
+* Two transistors drawn identically are never identical on a real chip; this
+* is how we model that randomness ("mismatch"). Python picks a random dvt for
+* each transistor, with the size the SkyWater models themselves use:
+*   nfet: 3.4 mV x 1um / sqrt(W x L),  pfet: 5.9 mV x 1um / sqrt(W x L)
+* (from sky130_fd_pr__nfet_01v8__mismatch.corner.spice, vth0_slope).
+* ad/as/pd/ps: the size of the drain and source patches (0.29 um long), so
+* the models include their junction leakage and capacitance.
+* A FLASH cell is modeled the same way: its stored charge is just a much
+* bigger dvt (that's physically what a floating gate does).
+* ---------------------------------------------------------------------------
+.subckt nmos d g s b W=1 L=1 dvt=0
+Vos g gi {dvt}
+XM d gi s b sky130_fd_pr__nfet_01v8 W={W} L={L}
++ ad={W*0.29} as={W*0.29} pd={2*(W+0.29)} ps={2*(W+0.29)}
+.ends
+
+.subckt pmos d g s b W=1 L=1 dvt=0
+Vos gi g {dvt}
+XM d gi s b sky130_fd_pr__pfet_01v8 W={W} L={L}
++ ad={W*0.29} as={W*0.29} pd={2*(W+0.29)} ps={2*(W+0.29)}
+.ends
+
+* ---------------------------------------------------------------------------
+* ota : a 5-transistor amplifier ("operational transconductance amplifier").
+* It compares two voltages and pushes its output up when inp > inn,
+* down when inp < inn. Used three ways in this chip:
+*   - open loop (nothing connected back): a COMPARATOR (yes/no answer)
+*   - output fed back to inn: a BUFFER (output copies inp, but strong)
+*   - holding a wire at a set voltage (the column regulator)
+* P-type input pair, so it works with inputs from 0 up to about 1 V.
+*
+*        vdd ---- tail (P, gate=vbp) ---- t
+*        t -- M1 (P, gate=inp) -- x        t -- M2 (P, gate=inn) -- out
+*        x -- M3 (N, diode) -- 0           out -- M4 (N, copies M3) -- 0
+* ---------------------------------------------------------------------------
+.subckt ota inp inn out vdd vss vbp d1=0 d2=0 d3=0 d4=0 d5=0
+Xtail t   vbp vdd vdd pmos W=2   L=2 dvt={d5}
+XM1   x   inp t   vdd pmos W=4   L=1 dvt={d1}
+XM2   out inn t   vdd pmos W=4   L=1 dvt={d2}
+XM3   x   x   vss vss nmos W=1   L=2 dvt={d3}
+XM4   out x   vss vss nmos W=1   L=2 dvt={d4}
+.ends
+
+* ---------------------------------------------------------------------------
+* comparator : ota (open loop) + 2 inverters, so the answer is a clean
+* digital 0 V ("no") or 1.8 V ("yes"). yes = inp above inn.
+* ---------------------------------------------------------------------------
+.subckt comparator inp inn yes vdd vss vbp d1=0 d2=0 d3=0 d4=0 d5=0
+Xamp inp inn a vdd vss vbp ota d1={d1} d2={d2} d3={d3} d4={d4} d5={d5}
+Xi1p b a vdd vdd pmos W=0.84 L=0.15
+Xi1n b a vss vss nmos W=0.42 L=0.15
+Xi2p yes b vdd vdd pmos W=0.84 L=0.15
+Xi2n yes b vss vss nmos W=0.42 L=0.15
+.ends
+
+* ---------------------------------------------------------------------------
+* ota_n / comparator_n : the same, but with an N-type input pair, for
+* voltages from about 0.8 V up to 1.8 V (the synapse cap sits near 1.2 V,
+* where the P-type version above would stop working).
+* ---------------------------------------------------------------------------
+.subckt ota_n inp inn out vdd vss vbn d1=0 d2=0 d3=0 d4=0 d5=0
+Xtail t   vbn vss vss nmos W=1   L=2 dvt={d5}
+XM1   x   inp t   vss nmos W=1   L=0.5 dvt={d1}
+XM2   out inn t   vss nmos W=1   L=0.5 dvt={d2}
+XM3   x   x   vdd vdd pmos W=2   L=2 dvt={d3}
+XM4   out x   vdd vdd pmos W=2   L=2 dvt={d4}
+.ends
+
+.subckt comparator_n inp inn yes vdd vss vbn d1=0 d2=0 d3=0 d4=0 d5=0
+* stage 1: ota_n, output a is HIGH when inp > inn
+Xamp inp inn a vdd vss vbn ota_n d1={d1} d2={d2} d3={d3} d4={d4} d5={d5}
+* stage 2: more gain. P transistor (gate a) against an N current source.
+* Sized like the ota's own load so that "balanced" means "balanced" here too.
+Xcs  b a vdd vdd pmos W=2 L=2
+Xld  b vbn vss vss nmos W=0.5 L=2
+* inverter: clean digital yes/no
+Xi1p yes b vdd vdd pmos W=0.84 L=0.15
+Xi1n yes b vss vss nmos W=0.42 L=0.15
+.ends
+
+* ---------------------------------------------------------------------------
+* pump : the two charge pumps of one synapse.
+*   UP   : while up_b is LOW, a P transistor current source (gate = vbp)
+*          drips current INTO the cap.
+*   DOWN : while dn is HIGH, an N transistor current source drips current
+*          OUT of the cap.
+* Each "pulse" (a few nanoseconds) moves one small packet of charge.
+* The on/off switch sits on the far side of each current source (not
+* touching the cap), so the switch's own charge kick mostly goes into the
+* supply instead of into the cap.
+* TRIM: the down current source is itself a flash-type transistor. Its stored
+* charge ("dtrim", a threshold shift) is set by power-on calibration so that
+* down packets match up packets. dvu / dvd are its random mismatch.
+* ---------------------------------------------------------------------------
+.subckt pump cap up_b dn vbp vbn vdd vss dvu=0 dvd=0 dtrim=0 dsu=0 dsd=0
+Xsu  su  up_b vdd vdd pmos W=0.42 L=0.15 dvt={dsu}
+Xcu  cap vbp  su  vdd pmos W=0.42 L=4    dvt={dvu}
+Xsd  sd  dn   vss vss nmos W=0.42 L=0.15 dvt={dsd}
+Xcd  cap vbn  sd  vss nmos W=0.42 L=4    dvt={dvd+dtrim}
+.ends
+
+* ---------------------------------------------------------------------------
+* cell : one flash cell used as a conductance (a "resistor you can program").
+* Current flows from the row wire (input voltage) into the column wire.
+* vg = the read voltage on the word line. vt_shift = stored charge
+* (bigger shift = less current = smaller weight).
+* ---------------------------------------------------------------------------
+.subckt cell row col vg W=0.42 L=4 vt_shift=0
+XF col vg row 0 nmos W={W} L={L} dvt={vt_shift}
+.ends
+
+* ---------------------------------------------------------------------------
+* colreg : column regulator + current copier. Holds the column wire at
+* vref (0.5 V) no matter how much current the cells pour in, by adjusting a
+* sink transistor (Xs). The sink's gate voltage "g" then encodes the column
+* current, and any transistor with the same gate copies that current.
+* Cc keeps the loop from ringing.
+* ---------------------------------------------------------------------------
+.subckt colreg col g vref vdd vss vbp W=2 L=4 d1=0 d2=0 d3=0 d4=0 d5=0 ds=0
+Xamp col vref g vdd vss vbp ota d1={d1} d2={d2} d3={d3} d4={d4} d5={d5}
+Xs   col g vss vss nmos W={W} L={L} dvt={ds}
+Cc   g vss 50f
+.ends
+
+* ---------------------------------------------------------------------------
+* neuron : turns (plus-column current) minus (minus-column current) into a
+* clamped ReLU, then into an output VOLTAGE for the next layer.
+*   gp, gm   gate voltages from the two colregs (they encode I+ and I-)
+*   Xcp      copies I+ , Xpd/Xpo flip it into a current SOURCE into node d
+*   Xcm      copies I- , sinks it from node d
+*   Xr       a diode-connected N transistor on node d: it can only take
+*            current IN, so a negative difference (I- > I+) gives 0. ReLU!
+*   CLAMP at 1, using a second ReLU:  min(I, Imax) = Imax - ReLU(Imax - I)
+*     Xce    pushes Imax into node e,  Xro pulls the ReLU current out of e
+*     Xr2    second ReLU diode: takes whatever is left, ReLU(Imax - I)
+*     Xco    pushes Imax into the output node o, Xr2o pulls ReLU(Imax - I) out
+*     so what flows into R1 is min(I, Imax).
+*   R1, Cf   output current x R = output voltage above vref (Ohm's law).
+*            Cf is the capacitor filter: it averages the voltage over time.
+*   Xbuf + Xsf  a strong buffer (amplifier + source follower) so the output
+*            can drive all the rows of the next layer. Isf: its pull-down.
+* ---------------------------------------------------------------------------
+.subckt neuron gp gm out vref vdd vss vbp vclamp Rout=500k Cf=10f WC=2 LC=4 Isf=2u
++ d1=0 d2=0 d3=0 d4=0 d5=0 d6=0 d7=0 d8=0 d9=0 d10=0 d11=0 d12=0 d13=0 d14=0 d15=0
+Xcp  pd   gp   vss vss nmos W={WC} L={LC} dvt={d1}
+Xpd  pd   pd   vdd vdd pmos W=2 L=4 dvt={d2}
+Xpo  d    pd   vdd vdd pmos W=2 L=4 dvt={d3}
+Xcm  d    gm   vss vss nmos W={WC} L={LC} dvt={d4}
+Xr   d    d    vss vss nmos W=2 L=4 dvt={d5}
+Xro  e    d    vss vss nmos W=2 L=4 dvt={d6}
+Xce  e    vclamp vdd vdd pmos W=2 L=4 dvt={d7}
+Xr2  e    e    vss vss nmos W=2 L=4 dvt={d8}
+Xco  o    vclamp vdd vdd pmos W=2 L=4 dvt={d9}
+Xr2o o    e    vss vss nmos W=2 L=4 dvt={d10}
+R1   o    vref {Rout}
+Cf   o    vss  {Cf}
+Xbuf o out sfg vdd vss vbp ota d1={d11} d2={d12} d3={d13} d4={d14} d5={d15}
+Xsf  vdd sfg out vss nmos W=4 L=0.5
+Isf  out vss {Isf}
+.ends

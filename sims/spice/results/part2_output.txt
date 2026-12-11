@@ -1,0 +1,40 @@
+========================================================================
+PART 2: ONE NEURON COLUMN
+========================================================================
+One cell at full input: 641 nA unshifted (= weight 2). Weight 1 = 321 nA.
+Output resistor 312 kOhm (activation 1 = 321 nA x R = 0.1 V)
+
+A) ACCURACY (16 inputs, random weights, 30 random inputs, perfect transistors)
+   error vs perfect math: -0.051 average, 0.041 typical (in activation units, 0..1)
+   in the straight part of the ReLU: output = 0.981 x ideal -0.050
+
+B) ReLU CURVE
+   sum -0.50 -> output -0.051   (ideal 0.00)
+   sum -0.25 -> output -0.051   (ideal 0.00)
+   sum +0.00 -> output -0.044   (ideal 0.00)
+   sum +0.25 -> output 0.206   (ideal 0.25)
+   sum +0.50 -> output 0.451   (ideal 0.50)
+   sum +0.75 -> output 0.684   (ideal 0.75)
+   sum +1.00 -> output 0.903   (ideal 1.00)
+   sum +1.25 -> output 0.931   (ideal 1.00)
+   sum +1.50 -> output 0.931   (ideal 1.00)
+
+C) MISMATCH: 12 copies of the same neuron (real random transistor differences)
+   offset: 0.173 typical (Python: offset_spread = 0.3)
+   gain:   23.5% typical (Python: gain_spread = 10%)
+   (on-chip learning sees and corrects these, like in the Python runs)
+
+D) SETTLING TIME and ENERGY (inputs jump at t = 100 ns)
+   16 rows, filter cap  10 fF: settles in   447 ns, power 11.4 uW, energy 319 fJ per multiply-add
+   16 rows, filter cap 160 fF: settles in   590 ns, power 13.5 uW, energy 498 fJ per multiply-add
+   64 rows, filter cap  10 fF: settles in   502 ns, power 16.6 uW, energy 130 fJ per multiply-add
+   64 rows, filter cap 160 fF: settles in   677 ns, power 15.7 uW, energy 166 fJ per multiply-add
+
+E) RANDOM NOISE at the output (thermal + flicker, from the models)
+   counting wobbles faster than 100 kHz. Slower wobbles look like a slowly
+   drifting offset, which on-chip learning tracks and corrects.
+   filter cap  10 fF: 3.13 mV = 0.0313 activation units (Python: line_noise = 0.05)
+   filter cap 160 fF: 2.74 mV = 0.0274 activation units (Python: line_noise = 0.05)
+   16x the filter cap -> noise 1.1x smaller (averaging theory says 4x)
+
+Saved results/part2_column.png

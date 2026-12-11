@@ -1,0 +1,65 @@
+# Saved output of the run on 2026-12-11. Afterwards, section A labels were reworded
+# and the AREA section moved to area.py; the measured numbers are unchanged.
+========================================================================
+PART 1: ONE SYNAPSE
+========================================================================
+Design: cap 100 fF, pump 5 nA for 40 ns -> ideal packet 2.00 mV, so 50 packets per overflow
+
+A) PACKET SIZES (16 synapses, real transistor mismatch, NO calibration)
+   up packet:   1.730 mV average, spread 7.6%
+   down packet: 2.217 mV average, spread 7.6%
+   -> packet size spread between synapses (Python: pump_mismatch): 4.9%
+   -> up stronger than down, chip-wide (Python: pump_up_bias):     -24.6%
+   -> ...plus random per synapse      (Python: pump_up_spread):    11.6%
+   pump power while learning is ON: 18 nW per synapse (2 x 5 nA x 1.8 V)
+   = 1.8 fJ per 100 ns packet slot, used or not
+
+A2) PACKET SIZE vs WHERE THE CAP IS (synapse 0)
+   cap at 1.3 V: up packet 2.56 mV, down packet 2.03 mV
+   cap at 1.4 V: up packet 1.66 mV, down packet 2.10 mV
+   cap at 1.5 V: up packet 0.69 mV, down packet 2.16 mV
+   -> both pumps push the cap back toward the middle a little on every pulse:
+      a pull of about 25% of a packet at the window edge. It acts like an extra
+      leak toward the middle that only happens while learning.
+
+B) POWER-ON CALIBRATION (trim cell, comparator with its own random offset)
+   before:  up minus down = -10.1% average, 7.7% spread (measured near the middle)
+   after,  10 up/down pairs per test: +2.41% average, 13.35% spread
+   after, 100 up/down pairs per test: -0.53% average, 2.02% spread
+   -> Python's pump_trim_error = 0.5%. More pairs per test = better, because the
+      comparator's own offset gets divided by the number of pairs.
+
+C) OVERFLOW
+   comparator tripped after 64 packets (design: 50)
+   (more than 50 because up packets shrink as the cap rises, see A2)
+   it tripped with the cap at 1.4903 V, line at 1.5000 V: the comparator's own
+   random offset is -9.7 mV
+   comparator power: 1 uA x 1.8 V = 1.8 uW, shared by 16 synapses (~0.11 uW each)
+   Then the controller (logic, not simulated) resets the cap to the middle and
+   fires one flash pulse. Flash pulses take microseconds and real high voltage,
+   which the open kit can't model.
+
+D) LEAK (cap left alone for 10 ms)
+   27 C, start 1.5 V: moved -0.017 mV in 10 ms (-1.7 mV per second)
+   27 C, start 1.3 V: moved -0.010 mV in 10 ms (-1.0 mV per second)
+   85 C, start 1.5 V: moved -3.607 mV in 10 ms (-360.7 mV per second)
+   85 C, start 1.3 V: moved -1.300 mV in 10 ms (-130.0 mV per second)
+   worst case: the cap's full swing (0.1 V) would take about 0.3 s to leak away
+   -> Python's leak_per_step = 0.0001 means one training step = 28 us of real time
+      (at room temperature it's slower still). If a step is faster than that, the
+      real leak is SMALLER than the Python placeholder.
+
+E) CAP READ TRANSISTOR (row 0.6 V, column 0.5 V, i.e. input = full scale)
+   cap at +0.1 V adds +22.3 nA, cap at -0.1 V adds -21.9 nA (W=0.42 um, L=40 um)
+   Nearly symmetric, because the middle (1.4 V) keeps it well switched on.
+   One flash step (0.01 weight units) is 3.2 nA. So a full cap window is worth
+   about 7 flash steps, not 1. Fixes: feed the cap read transistor from a row
+   wire at 1/7 of the input voltage (one divider per row, shared), or make
+   it even longer (L = 278 um, too big), or make flash steps coarser.
+
+AREA (rough)
+   transistors: 40.6 um^2 of gate, cap: 11.8 um^2 as a MOS cap
+   x3 for layout overhead -> about 157 um^2 per synapse in 130 nm
+   (Python estimate was 7.6 um^2, which assumed a much smaller process.)
+
+Saved results/part1_overflow.png

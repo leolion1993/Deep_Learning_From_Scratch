@@ -1,0 +1,27 @@
+========================================================================
+PART 3: A TINY 2-LAYER NETWORK, CONVERTER-FREE
+========================================================================
+Perfect math: 98% of 60 test points right
+
+3) 60 test points through the circuit (perfect transistors)
+   circuit: 90% right (perfect math: 98%)
+   hidden layer error vs perfect math: 0.059 typical
+   output error vs perfect math:       0.092 typical, -0.135 average
+
+4) Same, with real random mismatch in every transistor of every neuron
+   circuit with mismatch: 62% right
+   output error vs perfect math: 0.153 typical
+   This is what training in perfect math and then copying the weights onto
+   the chip gets you. On-chip learning would train THROUGH these errors.
+
+5) SPEED and ENERGY for one answer (inputs jump at t = 100 ns)
+   output settles (within 1%) 605 ns after the inputs change
+   power 97 uW for the whole network (9 neurons)
+   energy per answer: 58.5 pJ = 1774 fJ per multiply-add (33 multiply-adds)
+   Most of it is the neurons' fixed bias currents, not the flash cells. With
+   only 3 or 9 rows per neuron, that cost is shared by very few multiply-adds;
+   a real layer has 100s of rows, which divides it down (see part 2: 64 rows).
+
+6) NOISE at the final output: 3.88 mV = 0.039 activation units
+
+Saved results/part3_network.png

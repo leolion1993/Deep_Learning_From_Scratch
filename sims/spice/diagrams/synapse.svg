@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="440" font-family="Arial, sans-serif" font-size="13">
+  <defs><marker id="a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333"/></marker></defs>
+  <rect width="820" height="440" fill="#fff"/>
+  <text x="20" y="28" font-size="18" font-weight="bold">Part 1: one synapse (one weight)</text>
+  <!-- row and columns -->
+  <line x1="20" y1="80" x2="800" y2="80" stroke="#1f6fb2" stroke-width="3"/>
+  <text x="24" y="72" fill="#1f6fb2">ROW wire: input voltage (0.5 V + 0.1 V x input)</text>
+  <line x1="560" y1="60" x2="560" y2="420" stroke="#b2451f" stroke-width="3"/>
+  <text x="566" y="412" fill="#b2451f">PLUS column (held at 0.5 V)</text>
+  <line x1="700" y1="60" x2="700" y2="420" stroke="#b2451f" stroke-width="3"/>
+  <text x="706" y="395" fill="#b2451f">MINUS column</text>
+  <!-- flash -->
+  <rect x="520" y="110" width="80" height="44" rx="6" fill="#e9f2fb" stroke="#333"/>
+  <text x="530" y="128">flash +</text><text x="530" y="146" font-size="11">long-term</text>
+  <rect x="660" y="110" width="80" height="44" rx="6" fill="#e9f2fb" stroke="#333"/>
+  <text x="670" y="128">flash -</text><text x="670" y="146" font-size="11">long-term</text>
+  <!-- cap read -->
+  <rect x="520" y="200" width="80" height="44" rx="6" fill="#fff4e0" stroke="#333"/>
+  <text x="526" y="218">cap read</text><text x="526" y="236" font-size="11">gate = cap</text>
+  <rect x="660" y="200" width="80" height="44" rx="6" fill="#fff4e0" stroke="#333"/>
+  <text x="668" y="218">twin</text><text x="668" y="236" font-size="11">gate = middle</text>
+  <!-- cap -->
+  <rect x="300" y="200" width="110" height="60" rx="6" fill="#fff4e0" stroke="#333"/>
+  <text x="312" y="224" font-weight="bold">CAP 100 fF</text><text x="312" y="244" font-size="11">middle 1.4 V = "add 0"</text>
+  <line x1="410" y1="222" x2="520" y2="222" stroke="#333" marker-end="url(#a)"/>
+  <!-- pumps -->
+  <rect x="60" y="160" width="160" height="44" rx="6" fill="#eaf7ea" stroke="#333"/>
+  <text x="70" y="178">UP pump (5 nA)</text><text x="70" y="196" font-size="11">40 ns pulse = +2 mV packet</text>
+  <rect x="60" y="250" width="160" height="44" rx="6" fill="#eaf7ea" stroke="#333"/>
+  <text x="70" y="268">DOWN pump + TRIM</text><text x="70" y="286" font-size="11">trim set at power-on</text>
+  <line x1="220" y1="182" x2="300" y2="220" stroke="#333" marker-end="url(#a)"/>
+  <line x1="300" y1="245" x2="220" y2="272" stroke="#333" marker-end="url(#a)"/>
+  <!-- comparator -->
+  <rect x="290" y="320" width="140" height="56" rx="6" fill="#f3e9fb" stroke="#333"/>
+  <text x="298" y="340">COMPARATOR</text><text x="298" y="358" font-size="11">shared by 16 synapses</text><text x="298" y="372" font-size="11">overflow? calibration?</text>
+  <line x1="355" y1="260" x2="355" y2="320" stroke="#333" marker-end="url(#a)"/>
+  <rect x="60" y="330" width="170" height="44" rx="6" fill="#eee" stroke="#333"/>
+  <text x="68" y="348">controller (logic)</text><text x="68" y="366" font-size="11">reset cap + 1 flash pulse</text>
+  <line x1="290" y1="350" x2="230" y2="352" stroke="#333" marker-end="url(#a)"/>
+  <text x="40" y="420" font-size="12">weight = (flash+ minus flash-) + (cap read minus twin): their currents add on the columns</text>
+</svg>
