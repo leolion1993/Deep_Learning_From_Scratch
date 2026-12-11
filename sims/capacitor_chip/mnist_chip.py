@@ -165,8 +165,9 @@ def wear_report(grids):
     print("     writes per flash cell: average", round(lifetime.mean(), 1),
           "  busiest cell", int(lifetime.max()),
           "  (endurance about", chip.flash_endurance, ")")
-    print("     busiest cell in the hidden layer grid:", int(grids[0]["lifetime"].max()),
-          "  in the output layer grid:", int(grids[1]["lifetime"].max()))
+    print("     busiest cell in the hidden layer grid(s):",
+          int(max(g["lifetime"].max() for g in grids[:-1])),
+          "  in the output layer grid:", int(grids[-1]["lifetime"].max()))
     print("     full rewrites (refreshes):", sum(g["refreshes"] for g in grids))
     worn = np.concatenate([(g["writes"] >= chip.flash_endurance).reshape(-1) for g in grids])
     if chip.wear_on:

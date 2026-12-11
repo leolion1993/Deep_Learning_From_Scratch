@@ -32,6 +32,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
 | `mnist_chip.py` | The big test: a 784 → 100 → 10 network reads handwritten digits, digital vs chip, then with wear, with and without healing. About 6 minutes. |
 | `mnist_heat_drift.py` | Digits again, now each heal's heat makes the neighboring cells drift. Healing during training vs while idle. About 7 minutes. |
 | `mnist_smart_healing.py` | Which cells to heal: every cell in turn, only cells the comparator flags (with spares), or flagged cells healed in place with no spares. About 12 minutes. |
+| `mnist_no_converters.py` | Passing signals layer to layer with no converters: fixed offsets, random noise, a capacitor filter, deeper networks, and finally the whole design together. About 7 minutes. |
 | `attention_demo.py` | Part 2: "the cat sat on the mat because it was tired", and who "it" is, with the caps leaking over time. |
 
 ## How to run it in Codespaces
@@ -57,6 +58,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
    python mnist_chip.py
    python mnist_heat_drift.py
    python mnist_smart_healing.py
+   python mnist_no_converters.py
    ```
    If `mnist_chip.py` says `No module named 'numpy'`, type `pip install numpy` and try again.
 5. When you're done, go back to your own branch with `cd ../..` and then `git checkout main`.
@@ -211,6 +213,46 @@ Setup: wear on (endurance 1,000), 5% heat drift, heal during training, 3 passes.
   It runs away: writes triple and accuracy collapses. The spare costs 1 extra cell per 16 (about 6%)
   plus a switch to swap it in, and in return no learned value is ever lost.
 
+**No converters (`mnist_no_converters.py`).** With converters (like Mythic), each layer's output is
+turned into 8-bit digital numbers and back into clean voltages for the next layer. With **no
+converters**, each layer's analog squash amp drives the next layer directly. Every amp has a **fixed
+offset and gain error** (the same every time), and every signal has **random noise** (different every
+time). The optional **capacitor filter** averages 16 readings, which makes random noise 4x smaller
+but each layer 16x slower. All the noise numbers are placeholders. These runs use plain-number
+weights so they're fast, and they only test the signal path. 2 passes of training.
+
+| Hidden layers | Ideal | Converters | No conv, trained digital then copied | No conv, trained on chip | No conv, on chip, + cap filter |
+|---|---|---|---|---|---|
+| 1 | 96.9% | 96.9% | 96.2% | 96.6% | 96.6% |
+| 2 | 96.7% | 96.3% | 96.0% | 95.5% | 96.0% |
+| 3 | 94.6% | 95.2% | 94.5% | 94.8% | 95.4% |
+| 4 | 71.4% | 58.1% | 60.7% | 79.0% | **91.2%** |
+
+Turning all noise and offsets up or down (3 hidden layers):
+
+| Noise × | Converters | No conv, trained digital | No conv, trained on chip | + cap filter |
+|---|---|---|---|---|
+| 0.5 | 95.2% | 94.7% | 95.4% | 95.4% |
+| 1 | 95.2% | 94.5% | 94.8% | 95.4% |
+| 2 | 94.6% | 91.0% | 59.5% | 94.8% |
+| 4 | 95.0% | 43.6% | 10.3% | 94.7% |
+
+- **At normal noise, no converters works.** It's within about 1 point of converters at 1 to 3 hidden
+  layers, and with the cap filter it ties or beats them.
+- **The capacitor filter is the key piece.** As noise grows, the filter keeps the converter-free chip
+  level with converters (94.7% vs 95.0% at 4x noise), while without it accuracy collapses.
+- **Too much noise while training can break training itself** (59.5% and 10.3% at 2x and 4x). The
+  random wobble swamps the small nudges. Filtering fixes that too.
+- **4 layers is hard for this simple sigmoid network** even in perfect math (71% after 2 passes,
+  because blame fades going backwards through many sigmoids). Oddly, the noisy on-chip versions did
+  better there, probably because the noise helped shake training loose. Deeper networks will need a
+  better squash (like ReLU) and more training, which is a good next step.
+
+**The whole design together** (part 3): flash + capacitor weights, no converters, 2 hidden layers,
+trained on chip, cap filter, wear on (endurance 1,000), comparator-flagged healing with 1 spare per
+16 cells, and 5% heat drift. Result: **96.71%** test accuracy, with 0 worn-out cells out of 179,220,
+39,057 heals (cells were flagged at about 11% wear), and about 48 writes per cell on average.
+
 **Attention:** fresh caps pick "cat" at 90% (digital: 86%), and the same grid picks "mat" for
 "...it was flat". As the caps leak, the pick blurs: 85% after 100 microseconds, 60% after 500,
 33% after 1000, and a coin flip by 3000. A sentence takes far less than 100 microseconds to
@@ -218,7 +260,8 @@ process, so leak is harmless there, and after about 10 ms the grid has cleared i
 
 ## What this sim does NOT model (yet)
 
-- Real circuit physics (voltages, transistor curves, temperature). Everything is in weight units.
+- Real circuit physics (voltages, transistor curves, temperature). Everything is in weight units,
+  and all values are placeholders until the draft design is settled.
 - How the chip computes the backward blame for hidden neurons. It's assumed to exist.
 - How long a heal takes, or heat reaching cells further than one step away.
 - Pumping once per picture. The digit test sends each batch of 10 pictures' nudges to the pumps
