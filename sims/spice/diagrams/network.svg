@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" font-family="Arial, sans-serif" font-size="13">
+  <defs><marker id="a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333"/></marker></defs>
+  <rect width="760" height="330" fill="#fff"/>
+  <text x="20" y="28" font-size="18" font-weight="bold">Part 3: tiny 2-layer network, analog all the way</text>
+  <g fill="#e9f2fb" stroke="#333">
+    <rect x="30" y="80" width="90" height="34" rx="6"/><rect x="30" y="140" width="90" height="34" rx="6"/><rect x="30" y="200" width="90" height="34" rx="6"/>
+  </g>
+  <text x="40" y="102">x1</text><text x="40" y="162">x2</text><text x="40" y="222">1 (bias)</text>
+  <rect x="220" y="60" width="200" height="200" rx="8" fill="#eaf7ea" stroke="#333"/>
+  <text x="232" y="84" font-weight="bold">8 hidden neurons</text><text x="232" y="104" font-size="12">3 rows x 8 plus/minus columns</text><text x="232" y="124" font-size="12">clamped ReLU each</text>
+  <rect x="520" y="110" width="200" height="100" rx="8" fill="#eaf7ea" stroke="#333"/>
+  <text x="532" y="134" font-weight="bold">1 output neuron</text><text x="532" y="154" font-size="12">9 rows (8 hidden + bias)</text><text x="532" y="174" font-size="12">above 0.5 = "inside circle"</text>
+  <line x1="120" y1="97" x2="220" y2="120" stroke="#333" marker-end="url(#a)"/><line x1="120" y1="157" x2="220" y2="160" stroke="#333" marker-end="url(#a)"/><line x1="120" y1="217" x2="220" y2="200" stroke="#333" marker-end="url(#a)"/>
+  <line x1="420" y1="130" x2="520" y2="140" stroke="#1f6fb2" stroke-width="3" marker-end="url(#a)"/><line x1="420" y1="190" x2="520" y2="180" stroke="#1f6fb2" stroke-width="3" marker-end="url(#a)"/>
+  <text x="430" y="240" fill="#1f6fb2">8 analog voltages, straight wires,</text><text x="430" y="258" fill="#1f6fb2">no converters</text>
+  <text x="30" y="300" font-size="12">Measured: accuracy vs perfect math, settling time, energy per answer, output noise, effect of mismatch.</text>
+</svg>

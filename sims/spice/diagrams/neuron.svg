@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="420" font-family="Arial, sans-serif" font-size="13">
+  <defs><marker id="a" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#333"/></marker></defs>
+  <rect width="860" height="420" fill="#fff"/>
+  <text x="20" y="28" font-size="18" font-weight="bold">Part 2: one neuron (a column of synapses + the neuron circuit)</text>
+  <g stroke="#1f6fb2" stroke-width="2">
+    <line x1="40" y1="70" x2="330" y2="70"/><line x1="40" y1="110" x2="330" y2="110"/><line x1="40" y1="150" x2="330" y2="150"/><line x1="40" y1="210" x2="330" y2="210"/>
+  </g>
+  <text x="40" y="62" fill="#1f6fb2">input 1</text><text x="40" y="102" fill="#1f6fb2">input 2</text><text x="40" y="142" fill="#1f6fb2">input 3</text><text x="40" y="186" fill="#1f6fb2">... 16 or 64 rows</text>
+  <line x1="220" y1="50" x2="220" y2="260" stroke="#b2451f" stroke-width="3"/>
+  <line x1="300" y1="50" x2="300" y2="260" stroke="#b2451f" stroke-width="3"/>
+  <g fill="#e9f2fb" stroke="#333">
+    <circle cx="220" cy="70" r="7"/><circle cx="300" cy="70" r="7"/><circle cx="220" cy="110" r="7"/><circle cx="300" cy="110" r="7"/>
+    <circle cx="220" cy="150" r="7"/><circle cx="300" cy="150" r="7"/><circle cx="220" cy="210" r="7"/><circle cx="300" cy="210" r="7"/>
+  </g>
+  <text x="40" y="245" font-size="11">each dot = one flash cell</text>
+  <text x="196" y="280" fill="#b2451f">PLUS</text><text x="284" y="280" fill="#b2451f">MINUS</text>
+  <rect x="170" y="295" width="100" height="44" rx="6" fill="#f3e9fb" stroke="#333"/><text x="178" y="314">colreg +</text><text x="178" y="330" font-size="11">holds 0.5 V</text>
+  <rect x="280" y="295" width="100" height="44" rx="6" fill="#f3e9fb" stroke="#333"/><text x="288" y="314">colreg -</text><text x="288" y="330" font-size="11">holds 0.5 V</text>
+  <line x1="220" y1="260" x2="220" y2="295" stroke="#333" marker-end="url(#a)"/><line x1="300" y1="260" x2="320" y2="295" stroke="#333" marker-end="url(#a)"/>
+  <rect x="430" y="280" width="120" height="60" rx="6" fill="#eaf7ea" stroke="#333"/><text x="440" y="302">plus - minus</text><text x="440" y="322" font-size="11">current mirrors</text>
+  <line x1="380" y1="312" x2="430" y2="312" stroke="#333" marker-end="url(#a)"/>
+  <rect x="580" y="280" width="110" height="60" rx="6" fill="#eaf7ea" stroke="#333"/><text x="590" y="302">ReLU + clamp</text><text x="590" y="322" font-size="11">0 below 0, max 1</text>
+  <line x1="550" y1="310" x2="580" y2="310" stroke="#333" marker-end="url(#a)"/>
+  <rect x="580" y="160" width="110" height="80" rx="6" fill="#fff4e0" stroke="#333"/><text x="590" y="182">R + filter cap</text><text x="590" y="200" font-size="11">current to voltage</text><text x="590" y="216" font-size="11">cap averages noise</text>
+  <line x1="635" y1="280" x2="635" y2="240" stroke="#333" marker-end="url(#a)"/>
+  <rect x="580" y="60" width="110" height="60" rx="6" fill="#e9f2fb" stroke="#333"/><text x="590" y="84">buffer</text><text x="590" y="102" font-size="11">strong copy</text>
+  <line x1="635" y1="160" x2="635" y2="120" stroke="#333" marker-end="url(#a)"/>
+  <line x1="690" y1="90" x2="840" y2="90" stroke="#1f6fb2" stroke-width="3" marker-end="url(#a)"/>
+  <text x="700" y="80" fill="#1f6fb2">output voltage = a ROW</text><text x="700" y="112" fill="#1f6fb2" font-size="11">of the next layer.</text><text x="700" y="126" fill="#1f6fb2" font-size="11">No converters.</text>
+</svg>
