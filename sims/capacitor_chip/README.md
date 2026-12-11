@@ -35,6 +35,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
 | `mnist_no_converters.py` | Passing signals layer to layer with no converters: fixed offsets, random noise, a capacitor filter, deeper networks, sigmoid vs clamped ReLU, and finally the whole design together. About 15 minutes. |
 | `mnist_uneven_pumps.py` | What if each pump's "up" packets are bigger than its "down" packets? Sweep the unevenness on the whole design, and try a calibration fix. About 12 minutes. |
 | `mnist_depth.py` | How deep can a converter-free chip go? Better starting weights + skip connections, 4 to 16 layers, perfect math vs converter-free vs the whole chip. About 16 minutes. |
+| `mnist_grow_prune.py` | A chip that rewires itself: a tiny controller grows new neurons when training is stuck and switches off connections that do nothing. Starts too small. About 7 minutes. |
 | `attention_demo.py` | Part 2: "the cat sat on the mat because it was tired", and who "it" is, with the caps leaking over time. |
 
 ## How to run it in Codespaces
@@ -63,6 +64,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
    python mnist_no_converters.py
    python mnist_uneven_pumps.py
    python mnist_depth.py
+   python mnist_grow_prune.py
    ```
    If `mnist_chip.py` says `No module named 'numpy'`, type `pip install numpy` and try again.
 5. When you're done, go back to your own branch with `cd ../..` and then `git checkout main`.
@@ -330,6 +332,37 @@ Clamped ReLU, 2 passes. "Whole chip" is the full standard design.
   math would likely catch up.
 - The real limit is still out there. Next steps would be more layers, wider layers, or turning the
   noise up until it breaks.
+
+**A chip that rewires itself (`mnist_grow_prune.py`).** The controller has two levels, and both are
+digital and tiny. Each tile has a little **state machine** for routine local jobs like heal swaps. One
+small **chip-level processor** (a microcontroller) handles the rare big decisions: the routing table,
+calibration, heal scheduling, the learn switch, and growing and pruning. It never sees the data. It
+only gets yes/no flags from comparators the chip already has ("wrong answer", "neuron pinned at its
+clamp", "weight at its flash limit", "weight near zero"), and it sends back settings like "connect
+column 37".
+- **Grow:** if training is still above 10% wrong and stopped improving, or neurons are pinned, or
+  weights are at their limit, the controller wires in 5 spare columns. Their outgoing weights start at
+  0, so nothing that already works is disturbed.
+- **Prune:** a weight that's near zero at 3 checks in a row gets switched off. New neurons get a
+  grace period.
+
+Whole standard design, no converters, clamped ReLU, 1 hidden layer, 3 passes, a pool of 100 columns:
+
+| Network | Accuracy | Neurons | Weights in use | Grow events | Pruned |
+|---|---|---|---|---|---|
+| Fixed 100 neurons | 96.43% | 100 | 79,510 | 0 | 0 |
+| Stuck at 10 neurons | 89.61% | 10 | 7,960 | 0 | 0 |
+| **Starts at 10, grows + prunes** | 94.93% | 70 | 50,891 | 12 | 4,769 |
+
+- **It grew itself to a sensible size.** It added 5 neurons at a time while it was stuck and stopped
+  at 70, about 90,000 pictures in, once it was good enough. It ended up with 36% fewer weights than
+  the fixed network, and about 5 points better than staying small.
+- **It was 1.5 points behind the fixed 100.** Neurons added late get less training time. Growing
+  earlier or faster, or training a bit longer after the last growth, would likely close the gap.
+- **The rules are rules of thumb, and they matter.** With a stricter target (5% wrong), it never felt
+  done and grew to all 100 columns. A key signal was output weights hitting their flash limit, which
+  made it grow even when the error looked fine. Tuning these rules is real research, and the sim makes
+  it easy to try.
 
 **Attention:** fresh caps pick "cat" at 90% (digital: 86%), and the same grid picks "mat" for
 "...it was flat". As the caps leak, the pick blurs: 85% after 100 microseconds, 60% after 500,
