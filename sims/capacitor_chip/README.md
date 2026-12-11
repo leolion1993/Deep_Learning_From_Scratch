@@ -26,10 +26,11 @@ range. They're in "weight units", like the weights in the lesson files, not real
 | `weather_neuron.py` | Lesson 1 beach neuron trained in perfect digital math and on the chip, side by side. |
 | `xor_network.py` | Lesson 2 XOR network (A, B, output), digital and on the chip. |
 | `sweep.py` | Experiments: changes one chip setting at a time and counts how often XOR gets learned, plus flash wear. Takes about 3 minutes. |
-| `wear_and_healing.py` | A long "keep learning" run where the beach rule keeps changing, with and without healing. |
+| `wear_and_healing.py` | A long "keep learning" run where the beach rule keeps changing, with and without healing. Part 2 adds heat drift in the neighbors of each healed cell. |
 | `get_mnist.py` | Downloads the handwritten digit pictures (MNIST, 11 MB) into `data/`. Run it once. Not saved in git. |
 | `chip_grid.py` | The same chip as `chip_parts.py`, but for a whole grid of weights at once, using numpy (see below). |
 | `mnist_chip.py` | The big test: a 784 → 100 → 10 network reads handwritten digits, digital vs chip, then with wear, with and without healing. About 6 minutes. |
+| `mnist_heat_drift.py` | Digits again, now each heal's heat makes the neighboring cells drift. Healing during training vs while idle. About 7 minutes. |
 | `attention_demo.py` | Part 2: "the cat sat on the mat because it was tired", and who "it" is, with the caps leaking over time. |
 
 ## How to run it in Codespaces
@@ -53,6 +54,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
    python sweep.py
    python get_mnist.py
    python mnist_chip.py
+   python mnist_heat_drift.py
    ```
    If `mnist_chip.py` says `No module named 'numpy'`, type `pip install numpy` and try again.
 5. When you're done, go back to your own branch with `cd ../..` and then `git checkout main`.
@@ -120,6 +122,22 @@ neuron has to relearn a new rule every round, for 20 rounds.
   (one cell every 2,000 steps), and about 10,000 writes in total, including the copies into spares.
 - Even healing one cell every 8,000 steps (40 heals in all) kept it at 8 of 8.
 
+**Heat drift (part 2 of `wear_and_healing.py`).** Now each heal also warms the 2 cells next to it.
+They lose some of their stored charge (made-up amount, 0% to 40% per heal), and their capacitors leak
+extra. Average days right over the 20 rounds:
+
+| Neighbor drift per heal | Heal during training | Heal while idle (end of round, right before the test) |
+|---|---|---|
+| 0% to 10% | 8.0 of 8 | 8.0 of 8 |
+| 20% | 8.0 of 8 | 7.7 of 8 (worst round 6 of 8) |
+| 40% | 7.9 of 8 | 6.5 of 8 (worst round 4 of 8) |
+
+**Training cleans up the drift.** When healing happens while the chip is learning, the next few
+nudges push the drifted weights right back, the same way they correct sloppy flash pulses. Healing
+while idle is worse, because the drift sits there uncorrected until the next training round.
+That's the opposite of what you'd guess. Idle looks safer because no nudges are in the caps, but a
+chip that keeps learning can heal itself on the fly.
+
 So a single spare per group, healed slowly in rotation, is enough to keep learning going forever in
 this sim. The copy step is the only cost: it adds one write and a little copy error each time.
 
@@ -148,6 +166,23 @@ range, roughly an 8-bit weight), because its weights are much smaller than the b
   7 copy writes per cell, to protect a few hundred busy cells. A smarter chip would heal only the busy
   cells, for example only the output layer, or any cell whose write counter passes a limit.
 
+**Heat drift on the digits (`mnist_heat_drift.py`).** Same idea on the 79,510-weight network: wear on,
+healing on, 2 passes. Each heal step heals 1 cell in every group of 16, so in an "idle" heal at the
+end of a pass every cell gets healed about 4 times in a row. That means its neighbors are heated
+about 8 times, with no training in between.
+
+| Neighbor drift per heal | Heal during training | Heal while idle (end of pass) |
+|---|---|---|
+| 0% | 96.53% | (same) |
+| 5% | 96.16% | 95.12% |
+| 20% | 93.67% | 37.67% |
+
+Same story, but stronger. During training, even 20% drift only costs about 3 points, because
+learning keeps pulling the weights back. Healing a big batch of cells while idle with 20% drift
+wrecks the network: all those small losses stack up, the weights shrink toward 0, and nothing
+corrects them before the test. **Lesson: heal a little at a time while learning, or follow an idle
+heal with a short burst of training to clean up.**
+
 **Attention:** fresh caps pick "cat" at 90% (digital: 86%), and the same grid picks "mat" for
 "...it was flat". As the caps leak, the pick blurs: 85% after 100 microseconds, 60% after 500,
 33% after 1000, and a coin flip by 3000. A sentence takes far less than 100 microseconds to
@@ -157,7 +192,7 @@ process, so leak is harmless there, and after about 10 ms the grid has cleared i
 
 - Real circuit physics (voltages, transistor curves, temperature). Everything is in weight units.
 - How the chip computes the backward blame for hidden neurons. It's assumed to exist.
-- Heat from healing one cell disturbing its neighbors, or how long a heal takes.
+- How long a heal takes, or heat reaching cells further than one step away.
 - Pumping once per picture. The digit test sends each batch of 10 pictures' nudges to the pumps
   together, to run faster.
 - Speed and energy. A next step could add time per step and energy per pulse.

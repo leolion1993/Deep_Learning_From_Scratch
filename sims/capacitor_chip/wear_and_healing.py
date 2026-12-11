@@ -21,6 +21,10 @@
 #      is healed: copy into the spare -> swap -> heat the old one.
 #      See heal_next() in chip_parts.py.
 #
+# PART 2 adds HEAT DRIFT: the heater also warms the cells next door, so
+# they lose a little of their stored value (see heat_neighbors() in
+# chip_parts.py). Can training clean that up?
+#
 # Run it with:   python wear_and_healing.py      (takes about 20 seconds)
 #
 # MADE-UP NUMBERS: real flash lasts roughly 10,000 to 100,000 writes. Here
@@ -67,7 +71,10 @@ def worst_wear(cells):
     return round(100 * max(chip.wear(c) for c in cells), 1)
 
 
-def run(healing):
+def run(healing, heal_when="training"):
+    # heal_when = "training": heal one cell every heal_every steps, while learning
+    # heal_when = "idle":     heal the same number of cells, but all at the END
+    #                         of each round, when the chip isn't learning
     random.seed(seed)
     synapses = [chip.new_synapse(0.0) for i in range(4)]   # sunny, warm, raining, bias
     group = chip.new_heal_group(synapses)
@@ -85,8 +92,12 @@ def run(healing):
                 for s in synapses:
                     chip.leak(s)
                 step = step + 1
-                if healing and step % heal_every == 0:
+                if healing and heal_when == "training" and step % heal_every == 0:
                     chip.heal_next(group)
+        if healing and heal_when == "idle":
+            heals_per_round = epochs_per_round * len(weather) // heal_every
+            for h in range(heals_per_round):
+                chip.heal_next(group)
         # Test: how many of the 8 days does it get right under this rule?
         right = 0
         for day in weather:
@@ -120,3 +131,28 @@ print()
 print("Total flash writes:  no healing", plain_writes, "   healing", healed_writes)
 print("  (healing costs extra writes: every copy into a spare is a write)")
 print("Total heals:         no healing", plain_heals, "   healing", healed_heals)
+
+
+# ---------------------------------------------------------------------------
+# PART 2: heat drift on the neighbors
+# ---------------------------------------------------------------------------
+def summary(results):
+    # average days right over all rounds, and the worst round
+    scores = [r[0] for r in results]
+    return str(round(sum(scores) / len(scores), 2)) + " of 8 (worst round " + str(min(scores)) + ")"
+
+
+print()
+print("PART 2: each heal also makes the 2 neighboring cells lose some charge,")
+print("and their capacitors leak extra. Average days right over all 20 rounds:")
+print()
+print("  neighbor drift   heal DURING training           heal while IDLE (end of round)")
+for drift in [0.0, 0.02, 0.05, 0.1, 0.2, 0.4]:
+    chip.heal_drift = drift
+    chip.heal_cap_leak = 2 * drift
+    during, w1, h1 = run(healing=True, heal_when="training")
+    idle, w2, h2 = run(healing=True, heal_when="idle")
+    print("   ", (str(int(drift * 100)) + "%").rjust(4), "         ", summary(during).ljust(28),
+          "  ", summary(idle))
+chip.heal_drift = 0.0
+chip.heal_cap_leak = 0.0

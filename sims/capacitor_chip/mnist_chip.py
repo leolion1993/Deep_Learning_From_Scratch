@@ -132,13 +132,19 @@ def train(on_chip, label):
                 chip.charge_pump(grid1, c1, batch_size)
                 chip.charge_pump(grid2, c2, batch_size)
                 step = step + 1
-                if chip.heal_on and step % heal_every == 0:
+                if chip.heal_on and heal_when == "training" and step % heal_every == 0:
                     chip.heal_next(grid1)
                     chip.heal_next(grid2)
             else:
                 c1, c2 = changes(W1, W2, x, y)
                 W1 = W1 + c1
                 W2 = W2 + c2
+        if on_chip and chip.heal_on and heal_when == "idle":
+            # Heal the same number of cells, but all at once at the end of
+            # the pass, while the chip isn't learning
+            for h in range(60000 // batch_size // heal_every):
+                chip.heal_next(grid1)
+                chip.heal_next(grid2)
         if on_chip:
             # Test with the learning switch OFF: flash only, caps ignored
             acc = accuracy(chip.flash_weights(grid1), chip.flash_weights(grid2), test_x, test_y)
@@ -170,6 +176,7 @@ def wear_report(grids):
 
 
 heal_every = 100        # batches between heals (used when chip.heal_on = True)
+heal_when = "training"  # "training": heal as you go. "idle": heal at the end of each pass
 
 if __name__ == "__main__":
     print("Reading handwritten digits: 784 -> 100 -> 10,", epochs, "passes over 60,000 pictures")

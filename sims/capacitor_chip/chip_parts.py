@@ -53,6 +53,10 @@ flash_endurance = 10000   # a flash cell wears out after roughly this many write
 wear_on = False           # False: only COUNT writes. True: worn cells get worse
                           # (wear_and_healing.py turns this on)
 
+heal_drift = 0.0          # heat from healing one cell makes its NEIGHBORS lose
+                          # about this fraction of their stored charge (0.05 = 5%)
+heal_cap_leak = 0.0       # ...and the neighbors' capacitors lose this fraction
+
 
 # ---------------------------------------------------------------------------
 # ONE FLASH CELL
@@ -245,8 +249,25 @@ def heal_next(group):
     old["g"] = random.uniform(0, flash_max)   # ...but so is its value
     old["heals"] = old["heals"] + 1
     group["spare"] = old              # healed cell waits as the new spare
+    heat_neighbors(group, group["next"])
     group["next"] = (group["next"] + 1) % len(group["slots"])
     # ^ % means "remainder": it wraps the pointer back to 0 after the last slot
+
+
+def heat_neighbors(group, healed):
+    # The heater warms the cells right next door too (the slot before and the
+    # slot after the healed one, in the group's row of cells).
+    # Warm flash lets some stored electrons escape, so the neighbor's value
+    # sinks toward 0 by roughly heal_drift (a bit more or less each time).
+    # Warm capacitors leak faster, so the neighbor's cap loses heal_cap_leak.
+    for n in [healed - 1, healed + 1]:
+        if n < 0 or n >= len(group["slots"]):
+            continue                  # no neighbor past the edge of the group
+        s, side = group["slots"][n]
+        cell = s[side]
+        loss = cell["g"] * heal_drift * (1 + random.gauss(0, 0.5))
+        cell["g"] = max(cell["g"] - max(loss, 0.0), 0.0)
+        s["cap"] = s["cap"] * (1 - heal_cap_leak)
 
 
 def leak(s):

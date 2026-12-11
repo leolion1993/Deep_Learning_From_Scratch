@@ -60,6 +60,9 @@ wear_on = False
 
 heal_on = False
 heal_group_size = 16         # 16 flash cells share 1 spare cell
+heal_drift = 0.0             # each heal makes the 2 neighbor cells lose this
+                             # fraction of their stored charge (heat)
+heal_cap_leak = 0.0          # ...and their capacitors lose this fraction
 
 
 def new_grid(start_weights):
@@ -177,11 +180,27 @@ def heal_next(grid):
     else:
         spare_wear = 0.0
     flat_g[cells] = flat_g[cells] + rng.normal(0, program_noise, cells.shape) * (1 + 3 * spare_wear)
-    old_w = flat_writes[cells].copy()
     old_l = flat_life[cells].copy()
     flat_writes[cells] = spare_w + 1          # the spare is now in this slot
     flat_life[cells] = spare_l + 1
     grid["spare_writes"][ok] = 0              # healed old cell = new spare
     grid["spare_lifetime"][ok] = old_l
+    if heal_drift > 0:
+        heat_neighbors(grid, cells)
     grid["heal_next"] = (grid["heal_next"] + 1) % heal_group_size
     grid["heals"] = grid["heals"] + len(cells)
+
+
+def heat_neighbors(grid, healed):
+    # The cells right before and after each healed cell (in the long row of
+    # cells) get warm: they lose some stored charge, and the capacitor of the
+    # weight they belong to leaks extra.
+    flat_g = grid["g"].reshape(-1)
+    flat_cap = grid["cap"].reshape(-1)
+    for offset in [-1, 1]:
+        n = healed + offset
+        n = n[(n >= 0) & (n < flat_g.size)]      # stay inside the grid
+        loss = flat_g[n] * heal_drift * (1 + rng.normal(0, 0.5, n.shape))
+        flat_g[n] = np.maximum(flat_g[n] - np.maximum(loss, 0), 0)
+        weight_index = n % flat_cap.size          # which weight this cell is part of
+        flat_cap[weight_index] = flat_cap[weight_index] * (1 - heal_cap_leak)
