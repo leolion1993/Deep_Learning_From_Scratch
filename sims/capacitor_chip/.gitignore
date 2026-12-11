@@ -1,0 +1,2 @@
+# Python makes this cache folder when one file imports another. Not needed in git.
+__pycache__/
