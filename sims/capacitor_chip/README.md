@@ -272,8 +272,9 @@ It needs smaller nudges (learning rate 0.01).
 
 **The whole design together** (part 4): flash + capacitor weights, no converters, 2 hidden layers,
 trained on chip, cap filter, wear on (endurance 1,000), comparator-flagged healing with 1 spare per
-16 cells, and 5% heat drift. Result: **96.71%** test accuracy, with 0 worn-out cells out of 179,220,
-39,057 heals (cells were flagged at about 11% wear), and about 48 writes per cell on average.
+16 cells, and 5% heat drift. Result: **96.40%** test accuracy, with 0 worn-out cells out of 179,220,
+39,653 heals (cells were flagged at about 11% wear), and about 49 writes per cell on average.
+(An earlier version of the sim got 96.71%. The difference comes from different random draws, not the design.)
 
 **Uneven charge pumps (`mnist_uneven_pumps.py`).** Each pump pushes charge up with one transistor and
 down with another, so "up" packets can be bigger than "down" packets. Then the up and down nudges a
