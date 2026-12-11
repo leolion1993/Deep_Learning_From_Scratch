@@ -189,6 +189,7 @@ class StackD:
         d_fire = np.zeros((n, 1), np.float32)
         do_left = np.ones((n, 1), np.float32)
         do_fire = np.zeros((n, 1), np.float32)
+        peak = np.zeros((n, N), np.float32)               # highest fill / threshold reached
 
         if s["input_mode"] == "rate":
             # Brighter = MORE OFTEN: each line is a tiny integrate-and-fire
@@ -208,6 +209,7 @@ class StackD:
                 pre = (t_in == t).astype(np.float32)      # input lines spiking now
             I = pre @ W - d_fire * s["drain"]              # charge in, minus drain
             v = s["leak"] * v + I
+            np.maximum(peak, v / th, out=peak)
             if s["fire_at_end"] and t < T - 1:
                 spk = np.zeros_like(v, dtype=bool)         # comparator only looks at the end
             else:
@@ -234,7 +236,7 @@ class StackD:
 
         P = s["out_per_class"]
         score = (count_o + 1e-6 * charge_o).reshape(n, 10, P).sum(2)
-        return dict(t_in=t_in, first=first, count=count, first_o=first_o,
+        return dict(t_in=t_in, first=first, count=count, first_o=first_o, peak=peak,
                     count_o=count_o, answer=score.argmax(1))
 
     def _coin_mult(self, J):
@@ -415,12 +417,12 @@ def linear_readout(c_train, y_train, c_test):
 # 5. One whole experiment
 # ---------------------------------------------------------------------------
 
-def experiment(name, s, passes, data, out_passes=1, log_every=20000, n_label=10000):
+def experiment(name, s, passes, data, out_passes=1, log_every=20000, n_label=10000, cls=None):
     """Train: `passes` passes with both layers learning, then `out_passes`
     extra passes where only the answer lines learn (features frozen)."""
     x_tr, y_tr, x_te, y_te = data
     print(f"\n=== {name} ===", flush=True)
-    net = StackD(s)
+    net = (cls or StackD)(s)
     B = s["batch"]
     t0 = time.time()
     rng = np.random.default_rng(s["seed"] + 1)
@@ -472,4 +474,6 @@ def experiment(name, s, passes, data, out_passes=1, log_every=20000, n_label=100
           f"flip-flops (feature flips that undo that synapse's last flip): {100 * res['backflip']:.0f}%")
     print(f"      feature switches on (average of 26): {res['sw_on']:.1f}; "
           f"synapses sitting at 0 or 26: {100 * res['sw_end']:.0f}%", flush=True)
+    if hasattr(net, "report"):
+        res.update(net.report())
     return net, res

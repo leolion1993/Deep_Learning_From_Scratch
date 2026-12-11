@@ -86,3 +86,18 @@ What had to be added or changed to make it work is listed in RESULTS.md under "W
 
 Pictures run **16 at a time** (`batch=16`) to make it fast, and the thresholds are updated after each group of 16.
 Switches still flip after every single picture. A real chip would do one picture at a time.
+
+## Stage 2 ("v2"): rules 2 and 3
+
+`stack_d2.py` adds leo's stage 2 design on top of `stack_d.py`: floating switch budgets per neuron, a wider "before" window,
+20-30 switches per synapse from one fixed chip-wide pool, pruning, rerouting to "near-miss" neurons, recycling idle neurons,
+and the option of dopamine only setting the coin chance. Each piece has an on/off setting at the top of `stack_d2.py`.
+Run it with `python run_stage2.py v2b_400` (the groups are listed at the top of `run_stage2.py`).
+Results are in [RESULTS_STAGE2.md](RESULTS_STAGE2.md) and `results_stage2.txt`.
+
+The extra numbers printed for v2:
+- **synapses still connected**: share of input slots that are wired (pruning cuts, rerouting adds).
+- **switches per connected synapse**: floats between 20 and 30; the chip-wide total never changes.
+- **spare switches in the pool**: switches freed by pruning and not yet reused.
+- **pruned / rerouted / recycled / switch moves**: how often each structural rule acted.
+- **budgets**: the on-switch budget of the 10%, 50% and 90% neuron.
