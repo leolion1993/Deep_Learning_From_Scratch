@@ -31,6 +31,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
 | `chip_grid.py` | The same chip as `chip_parts.py`, but for a whole grid of weights at once, using numpy (see below). |
 | `mnist_chip.py` | The big test: a 784 → 100 → 10 network reads handwritten digits, digital vs chip, then with wear, with and without healing. About 6 minutes. |
 | `mnist_heat_drift.py` | Digits again, now each heal's heat makes the neighboring cells drift. Healing during training vs while idle. About 7 minutes. |
+| `mnist_smart_healing.py` | Which cells to heal: every cell in turn, only cells the comparator flags (with spares), or flagged cells healed in place with no spares. About 12 minutes. |
 | `attention_demo.py` | Part 2: "the cat sat on the mat because it was tired", and who "it" is, with the caps leaking over time. |
 
 ## How to run it in Codespaces
@@ -55,6 +56,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
    python get_mnist.py
    python mnist_chip.py
    python mnist_heat_drift.py
+   python mnist_smart_healing.py
    ```
    If `mnist_chip.py` says `No module named 'numpy'`, type `pip install numpy` and try again.
 5. When you're done, go back to your own branch with `cd ../..` and then `git checkout main`.
@@ -182,6 +184,32 @@ learning keeps pulling the weights back. Healing a big batch of cells while idle
 wrecks the network: all those small losses stack up, the weights shrink toward 0, and nothing
 corrects them before the test. **Lesson: heal a little at a time while learning, or follow an idle
 heal with a short burst of training to clean up.**
+
+**Smarter healing (`mnist_smart_healing.py`).** No write counters at all. The write-and-check
+comparator already compares a cell's current before and after every training pulse. If a pulse moved
+the cell less than a quarter of a normal step, it "didn't take", which is what a worn cell does, so
+that cell gets flagged. Every group gets the same single spare, because a multipurpose chip can't know
+ahead of time which cells will be busy. The comparator finds the worn cells wherever they are.
+Setup: wear on (endurance 1,000), 5% heat drift, heal during training, 3 passes.
+
+| How cells are healed | Accuracy | Heals | Total writes | Worn out at end |
+|---|---|---|---|---|
+| No healing | 96.87% | 0 | 8.4 million | 598 |
+| Rotate: every cell in turn, with spares | 96.68% | 1,788,980 | 11.2 million | 0 |
+| Flagged by comparator (below 25% of a step), with spares | 96.93% | 22,252 | 8.6 million | 0 |
+| Flagged by comparator (below 35% of a step), with spares | **97.11%** | 41,908 | 8.4 million | 0 |
+| Flagged, healed **in place, no spares** (25%) | 20.68% | 94,635 | 25.4 million | 118 |
+| Flagged, healed in place, no spares (35%) | 43.17% | 197,622 | 34.0 million | 557 |
+
+- **The comparator check works.** It needs about 40 to 80 times fewer heals than rotating, wastes
+  no extra writes, wears nothing out, and gives the best accuracy. Cells get flagged at about 11%
+  wear, which is early. That's because pulse noise sometimes makes a healthy pulse look weak. The
+  flag level trades early heals against missed worn cells.
+- **Spares are needed.** Healing in place throws away the weight that cell had learned. A busy cell
+  can hold a weight that took hundreds of pulses to learn, and learning it back takes hundreds more
+  pulses. Those pulses wear cells out again, which causes more heals, which cause more relearning.
+  It runs away: writes triple and accuracy collapses. The spare costs 1 extra cell per 16 (about 6%)
+  plus a switch to swap it in, and in return no learned value is ever lost.
 
 **Attention:** fresh caps pick "cat" at 90% (digital: 86%), and the same grid picks "mat" for
 "...it was flat". As the caps leak, the pick blurs: 85% after 100 microseconds, 60% after 500,

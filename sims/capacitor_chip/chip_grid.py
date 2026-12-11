@@ -60,6 +60,19 @@ wear_on = False
 
 heal_on = False
 heal_group_size = 16         # 16 flash cells share 1 spare cell
+heal_mode = "rotate"         # "rotate": every cell in turn, on a schedule
+                             # "flagged": only cells the comparator flagged,
+                             #            using the group's spare
+                             # "in_place": only flagged cells, NO spares: heat the
+                             #            cell where it is, lose its value, and let
+                             #            training learn the weight back
+                             # Every group gets the same 1 spare either way: on a
+                             # multipurpose chip we can't know ahead which cells
+                             # will be busy, so the comparator decides.
+anneal_leftover = 0.2        # after heating, a cell holds a random leftover
+                             # between 0 and this (mostly erased)
+flag_level = 0.25            # a pulse that moved the cell less than a quarter
+                             # of a normal step "didn't take": flag that cell
 heal_drift = 0.0             # each heal makes the 2 neighbor cells lose this
                              # fraction of their stored charge (heat)
 heal_cap_leak = 0.0          # ...and their capacitors lose this fraction
@@ -87,6 +100,9 @@ def new_grid(start_weights):
     grid["spare_lifetime"] = np.zeros(n_groups)
     grid["heal_next"] = 0                         # whose turn, inside each group
     grid["heals"] = 0
+    grid["flagged"] = np.zeros((2, rows, cols), dtype=bool)   # True = needs healing
+    grid["flags"] = 0                             # how many times a cell got flagged
+    grid["wear_at_heal"] = 0.0                    # adds up wear of cells when healed
     return grid
 
 
@@ -133,9 +149,20 @@ def pulse(grid, side, mask):
     step = np.maximum(flash_step * (1 - w) * (1 + noise), 0)
     top = flash_max * (1 - 0.5 * w)
     cells = grid["g"][side]
+    before = cells.copy()
     cells[mask] = np.minimum(cells[mask] + step[mask], top[mask])
     grid["writes"][side][mask] += 1
     grid["lifetime"][side][mask] += 1
+    # THE COMPARATOR CHECK: the write-and-check comparator already compares
+    # the cell's current before and after. If the pulse barely moved it, the
+    # cell is probably worn: flag it. (Skip cells already near their top,
+    # where a small move is normal.)
+    moved = cells - before
+    room = before < top - flash_step
+    weak = mask & room & (moved < flag_level * flash_step)
+    new_flags = weak & ~grid["flagged"][side]       # ~ means "not"
+    grid["flags"] = grid["flags"] + int(new_flags.sum())
+    grid["flagged"][side] |= weak
 
 
 def refresh_full_cells(grid):
@@ -161,19 +188,67 @@ def refresh_full_cells(grid):
 
 
 def heal_next(grid):
-    # Every group heals its next cell, all groups at the same time:
-    # copy the cell's value into the group's spare (program and verify),
-    # the spare takes its place, and the old cell is heated. The old cell's
-    # wear goes to 0 and it becomes the group's new spare.
+    # Called every heal_every batches. Which cells get healed depends on heal_mode.
+    n_groups = len(grid["spare_writes"])
+    size = grid["g"].size
+    if heal_mode == "rotate":
+        # Every group heals its next cell in turn, healthy or not.
+        groups = np.arange(n_groups)
+        cells = groups * heal_group_size + grid["heal_next"]
+        ok = cells < size                      # the last group may be short
+        heal_cells(grid, cells[ok], groups[ok])
+        grid["heal_next"] = (grid["heal_next"] + 1) % heal_group_size
+    else:
+        # "flagged": each group with a flagged cell heals ONE of them
+        # (it only has one spare). Groups with no flags do nothing.
+        flags = grid["flagged"].reshape(-1)
+        padded = np.zeros(n_groups * heal_group_size, dtype=bool)
+        padded[:size] = flags
+        table = padded.reshape(n_groups, heal_group_size)   # one row per group
+        has_flag = table.any(axis=1)
+        first = table.argmax(axis=1)            # position of the first flagged cell
+        groups = np.arange(n_groups)[has_flag]
+        cells = groups * heal_group_size + first[has_flag]
+        if heal_mode == "in_place":
+            heal_in_place(grid, cells)
+        else:
+            heal_cells(grid, cells, groups)
+
+
+def heal_in_place(grid, cells):
+    # No spare, no copy: just heat the worn cell where it is. Its wear goes
+    # to 0, but its stored value is (mostly) erased. The weight it belonged
+    # to jumps, and training has to learn it back.
+    flat_g = grid["g"].reshape(-1)
+    flat_writes = grid["writes"].reshape(-1)
+    flat_flag = grid["flagged"].reshape(-1)
+    if wear_on:
+        wear_now = np.minimum(flat_writes[cells] / flash_endurance, 1.0)
+        grid["wear_at_heal"] = grid["wear_at_heal"] + float(wear_now.sum())
+    grid["value_lost"] = grid.get("value_lost", 0.0) + float(np.abs(flat_g[cells]).sum())
+    flat_g[cells] = rng.uniform(0, anneal_leftover, cells.shape)
+    flat_writes[cells] = 0
+    flat_flag[cells] = False
+    if heal_drift > 0:
+        heat_neighbors(grid, cells)
+    grid["heals"] = grid["heals"] + len(cells)
+
+
+def heal_cells(grid, cells, groups):
+    # For each cell: copy its value into its group's spare (program and
+    # verify), the spare takes its place, and the old cell is heated. The old
+    # cell's wear goes to 0 and it becomes the group's new spare.
+    if len(cells) == 0:
+        return
     flat_g = grid["g"].reshape(-1)            # view all cells as one long row
     flat_writes = grid["writes"].reshape(-1)
     flat_life = grid["lifetime"].reshape(-1)
-    n_groups = len(grid["spare_writes"])
-    cells = np.arange(n_groups) * heal_group_size + grid["heal_next"]
-    ok = cells < flat_g.size                  # the last group may be short
-    cells = cells[ok]
-    spare_w = grid["spare_writes"][ok]
-    spare_l = grid["spare_lifetime"][ok]
+    flat_flag = grid["flagged"].reshape(-1)
+    if wear_on:
+        wear_now = np.minimum(flat_writes[cells] / flash_endurance, 1.0)
+        grid["wear_at_heal"] = grid["wear_at_heal"] + float(wear_now.sum())
+    spare_w = grid["spare_writes"][groups]
+    spare_l = grid["spare_lifetime"][groups]
     # The copy lands a bit off; more off if the spare is worn
     if wear_on:
         spare_wear = np.minimum(spare_w / flash_endurance, 1.0)
@@ -183,11 +258,11 @@ def heal_next(grid):
     old_l = flat_life[cells].copy()
     flat_writes[cells] = spare_w + 1          # the spare is now in this slot
     flat_life[cells] = spare_l + 1
-    grid["spare_writes"][ok] = 0              # healed old cell = new spare
-    grid["spare_lifetime"][ok] = old_l
+    flat_flag[cells] = False                  # the fresh cell isn't flagged
+    grid["spare_writes"][groups] = 0          # healed old cell = new spare
+    grid["spare_lifetime"][groups] = old_l
     if heal_drift > 0:
         heat_neighbors(grid, cells)
-    grid["heal_next"] = (grid["heal_next"] + 1) % heal_group_size
     grid["heals"] = grid["heals"] + len(cells)
 
 

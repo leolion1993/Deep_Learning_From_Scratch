@@ -172,7 +172,11 @@ def wear_report(grids):
     if chip.wear_on:
         print("     cells worn out right now:", int(worn.sum()), "of", worn.size)
     if chip.heal_on:
-        print("     heals:", sum(g["heals"] for g in grids))
+        heals = sum(g["heals"] for g in grids)
+        print("     heals:", heals)
+        if heals > 0 and chip.wear_on:
+            print("     average wear of a cell when it got healed:",
+                  round(100 * sum(g["wear_at_heal"] for g in grids) / heals), "%")
 
 
 heal_every = 100        # batches between heals (used when chip.heal_on = True)
