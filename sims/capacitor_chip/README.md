@@ -32,7 +32,8 @@ range. They're in "weight units", like the weights in the lesson files, not real
 | `mnist_chip.py` | The big test: a 784 → 100 → 10 network reads handwritten digits, digital vs chip, then with wear, with and without healing. About 6 minutes. |
 | `mnist_heat_drift.py` | Digits again, now each heal's heat makes the neighboring cells drift. Healing during training vs while idle. About 7 minutes. |
 | `mnist_smart_healing.py` | Which cells to heal: every cell in turn, only cells the comparator flags (with spares), or flagged cells healed in place with no spares. About 12 minutes. |
-| `mnist_no_converters.py` | Passing signals layer to layer with no converters: fixed offsets, random noise, a capacitor filter, deeper networks, and finally the whole design together. About 7 minutes. |
+| `mnist_no_converters.py` | Passing signals layer to layer with no converters: fixed offsets, random noise, a capacitor filter, deeper networks, sigmoid vs clamped ReLU, and finally the whole design together. About 15 minutes. |
+| `mnist_uneven_pumps.py` | What if each pump's "up" packets are bigger than its "down" packets? Sweep the unevenness on the whole design, and try a calibration fix. About 12 minutes. |
 | `attention_demo.py` | Part 2: "the cat sat on the mat because it was tired", and who "it" is, with the caps leaking over time. |
 
 ## How to run it in Codespaces
@@ -59,6 +60,7 @@ range. They're in "weight units", like the weights in the lesson files, not real
    python mnist_heat_drift.py
    python mnist_smart_healing.py
    python mnist_no_converters.py
+   python mnist_uneven_pumps.py
    ```
    If `mnist_chip.py` says `No module named 'numpy'`, type `pip install numpy` and try again.
 5. When you're done, go back to your own branch with `cd ../..` and then `git checkout main`.
@@ -248,10 +250,55 @@ Turning all noise and offsets up or down (3 hidden layers):
   better there, probably because the noise helped shake training loose. Deeper networks will need a
   better squash (like ReLU) and more training, which is a good next step.
 
-**The whole design together** (part 3): flash + capacitor weights, no converters, 2 hidden layers,
+**Clamped ReLU squash (part 3).** Instead of the sigmoid curve, each neuron uses a **clamped ReLU**:
+0 below 0, a straight line from 0 to 1, and flat at 1. On a chip that's a current mirror that only
+passes current one way (the 0 part) and runs out of supply current at the top (the clamp). Its slope
+is just 1 or 0, so backprop's blame only needs a switch: "was this neuron in its straight part?"
+It needs smaller nudges (learning rate 0.01).
+
+| Hidden layers | Ideal | Converters | No conv, trained on chip | + cap filter |
+|---|---|---|---|---|
+| 2 | 96.2% | 96.0% | 95.5% | 95.1% |
+| 4 | 93.2% | 94.3% | 93.2% | 94.2% |
+| 6 | 93.5% | 92.8% | 90.6% | 89.6% |
+| 8 | 11.4% | 9.8% | 10.5% | 11.4% |
+
+- **ReLU goes much deeper than sigmoid.** At 4 layers it reaches 93 to 94% (sigmoid: 58 to 91%),
+  and converter-free with the filter matches converters.
+- **6 layers still works,** but the converter-free versions start falling behind (about 90%).
+- **8 layers fails everywhere, even in perfect math.** That's a training-recipe problem, not a chip
+  problem. Starting weights and nudge sizes need to be chosen per layer for very deep networks
+  (a smaller learning rate got perfect math to 85%). Fixing the recipe is a good next step.
+
+**The whole design together** (part 4): flash + capacitor weights, no converters, 2 hidden layers,
 trained on chip, cap filter, wear on (endurance 1,000), comparator-flagged healing with 1 spare per
 16 cells, and 5% heat drift. Result: **96.71%** test accuracy, with 0 worn-out cells out of 179,220,
 39,057 heals (cells were flagged at about 11% wear), and about 48 writes per cell on average.
+
+**Uneven charge pumps (`mnist_uneven_pumps.py`).** Each pump pushes charge up with one transistor and
+down with another, so "up" packets can be bigger than "down" packets. Then the up and down nudges a
+busy weight gets no longer cancel, and the weight creeps. The sweep uses the whole design (no
+converters, flash + capacitor weights, wear, flagged healing with spares, heat drift, cap filter,
+2 hidden layers, 2 passes). "Up X% stronger" means chip-wide X%, plus a random X% for each pump.
+
+| Up packets vs down packets | Accuracy | Heals |
+|---|---|---|
+| Even | 96.40% | 39,653 |
+| Up 2% stronger | 96.40% | 45,442 |
+| Up 5% stronger | 96.02% | 62,242 |
+| Up 10% stronger | 94.31% | 73,265 |
+| Up 20% stronger | 93.48% | 80,747 |
+| Up 10% stronger, **calibrated** | **96.59%** | 39,971 |
+| Up 20% stronger, **calibrated** | **96.46%** | 39,209 |
+
+- **Small unevenness (2%) does nothing.** Training corrects the creep as it goes.
+- **Past about 5% it starts to hurt,** and it also wears flash faster. The creep makes extra
+  overflow pulses, so heals went up by 60% to 100%. Calibrated chips are back to normal.
+- **Calibration fixes it completely.** At power-on, each synapse pumps the same number of packets
+  up and down, and its own comparator checks whether the cap came back to the middle. A trim, stored
+  in one more flash cell so it stays analog, adjusts the down-pump until it does. With a 0.5% leftover
+  error, even 20% unevenness gives the same accuracy as perfect pumps. The cost is one extra flash
+  cell per synapse and a short calibration routine that reuses parts the synapse already has.
 
 **Attention:** fresh caps pick "cat" at 90% (digital: 86%), and the same grid picks "mat" for
 "...it was flat". As the caps leak, the pick blurs: 85% after 100 microseconds, 60% after 500,

@@ -54,6 +54,12 @@ cap_rail = 0.03
 pump_packet = 0.00005        # 200 packets per overflow, like before
 pump_mismatch = 0.1
 leak_per_step = 0.0001
+pump_up_bias = 0.0           # UNEVEN PUMPS: every pump's "up" packets are this
+                             # much stronger than its "down" packets (0.05 = 5%)
+pump_up_spread = 0.0         # ...plus a random extra for each pump (its own mismatch)
+pump_trim_error = None       # CALIBRATION FIX: None = no fix. A number = after
+                             # calibration, the up/down difference left over
+                             # (random, about this size, e.g. 0.005 = 0.5%)
 
 flash_endurance = 10000
 wear_on = False
@@ -89,6 +95,16 @@ def new_grid(start_weights):
     grid["g"] = g
     grid["cap"] = np.zeros((rows, cols))
     grid["pump"] = 1 + rng.normal(0, pump_mismatch, (rows, cols))
+    # How much stronger each pump's "up" is than its "down"
+    unevenness = pump_up_bias + rng.normal(0, 1, (rows, cols)) * pump_up_spread
+    if pump_trim_error is not None:
+        # CALIBRATION: at power-on, each synapse pumps N packets up and N down
+        # and its comparator checks whether the cap came back to the middle.
+        # A trim (stored in one more flash cell, so it's analog too) adjusts
+        # the down-pump until it does. Only a small leftover error remains.
+        unevenness = rng.normal(0, pump_trim_error, (rows, cols))
+    grid["pump_up"] = grid["pump"] * (1 + unevenness / 2)
+    grid["pump_down"] = grid["pump"] * (1 - unevenness / 2)
     grid["writes"] = np.ones((2, rows, cols))     # writes since last heal
     grid["lifetime"] = np.ones((2, rows, cols))   # all writes ever
     grid["pulses"] = 0
@@ -125,7 +141,10 @@ def charge_pump(grid, change, steps):
     # change: a table, the change asked for every weight.
     # Whole packets only: tiny changes round to 0 and are lost.
     packets = np.round(change / pump_packet)
-    grid["cap"] = grid["cap"] + packets * pump_packet * grid["pump"]
+    # Up packets and down packets come from different transistors, so they
+    # are not exactly the same size.
+    strength = np.where(packets > 0, grid["pump_up"], grid["pump_down"])
+    grid["cap"] = grid["cap"] + packets * pump_packet * strength
     grid["cap"] = np.clip(grid["cap"], -cap_rail, cap_rail)   # supply rails
     # Leak: "steps" training examples' worth of time went by
     grid["cap"] = grid["cap"] * (1 - leak_per_step) ** steps

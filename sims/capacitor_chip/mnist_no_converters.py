@@ -35,7 +35,7 @@
 # ALL NOISE NUMBERS ARE MADE-UP PLACEHOLDERS.
 #
 # First run:   python get_mnist.py
-# Then:        python mnist_no_converters.py      (about 7 minutes)
+# Then:        python mnist_no_converters.py      (about 15 minutes)
 
 import time
 import numpy as np
@@ -50,6 +50,8 @@ gain_spread = 0.1      # ...and its gain is off by about 10%
 grid_noise = 0.1       # random wobble on every column sum (both versions)
 line_noise = 0.05      # random wobble on each analog output voltage (no converters)
 adc_bits = 8           # converter resolution (with converters)
+
+squash = "sigmoid"     # "sigmoid" or "relu" (clamped ReLU, see squash_fn)
 
 epochs = 2
 batch_size = 10
@@ -67,6 +69,22 @@ def make_amps(sizes, seed):
     return amps
 
 
+def squash_fn(total):
+    # Returns the squashed signal AND its slope (needed for backprop's blame).
+    if squash == "relu":
+        # CLAMPED ReLU: 0 below 0, straight line from 0 to 1, flat at 1.
+        # On a chip: a current mirror passes current only one way (that's
+        # the "0 below 0"), and runs out of supply current at the top (the
+        # clamp). Its slope is just 1 or 0, so backprop only needs a switch:
+        # "was this neuron in its straight part?"
+        h = np.clip(total, 0, 1)
+        slope = ((total > 0) & (total < 1)).astype(float)
+    else:
+        h = digits.sigmoid(total)
+        slope = h * (1 - h)
+    return h, slope
+
+
 def quantize(v):
     # What an ADC with adc_bits bits does to a number between 0 and 1
     levels = 2 ** adc_bits - 1
@@ -80,6 +98,7 @@ def forward(Ws, x, path, amps, scale, K, rng):
     #   scale: multiplies every noise number (1 = the settings above)
     #   K:     how many readings the capacitor filter averages (1 = no filter)
     acts = [x]
+    slopes = []
     a = x
     for layer, W in enumerate(Ws):
         total = a @ W
@@ -92,14 +111,15 @@ def forward(Ws, x, path, amps, scale, K, rng):
             total = (total + offset * offset_spread * scale) * (1 + gain * gain_spread * scale)
         if last:
             break
-        h = digits.sigmoid(total)
+        h, slope = squash_fn(total)
+        slopes.append(slope)
         if path == "converters":
             h = quantize(h)                                  # ADC, digital squash, DAC
         if path == "analog":
             h = h + rng.normal(0, line_noise * scale / np.sqrt(K), h.shape)
         a = digits.add_bias_input(h)
         acts.append(a)
-    return acts, digits.softmax(total)
+    return acts, slopes, digits.softmax(total)
 
 
 def train(depth, path, train_path, scale=1.0, K=1, seed=1, chip_weights=False):
@@ -122,7 +142,7 @@ def train(depth, path, train_path, scale=1.0, K=1, seed=1, chip_weights=False):
             x = digits.add_bias_input(digits.train_x[pick])
             if chip_weights:
                 Ws = [chip.read_weights(g) for g in grids]
-            acts, out = forward(Ws, x, train_path, amps, scale, K, rng)
+            acts, slopes, out = forward(Ws, x, train_path, amps, scale, K, rng)
             target = np.zeros(out.shape)
             target[np.arange(len(pick)), digits.train_y[pick]] = 1
             error = out - target
@@ -132,8 +152,7 @@ def train(depth, path, train_path, scale=1.0, K=1, seed=1, chip_weights=False):
             for layer in range(len(Ws) - 1, -1, -1):        # counts down
                 changes[layer] = -learning_rate * (acts[layer].T @ error)
                 if layer > 0:
-                    h = np.clip(acts[layer][:, :-1], 0, 1)
-                    error = (error @ Ws[layer][:-1].T) * h * (1 - h)
+                    error = (error @ Ws[layer][:-1].T) * slopes[layer - 1]
             for layer in range(len(Ws)):
                 if chip_weights:
                     chip.charge_pump(grids[layer], changes[layer], batch_size)
@@ -148,7 +167,7 @@ def train(depth, path, train_path, scale=1.0, K=1, seed=1, chip_weights=False):
         global last_grids
         last_grids = grids                   # so we can report wear afterwards
     # Test on the 10,000 test pictures, running the way the chip runs
-    acts, out = forward(Ws, digits.add_bias_input(digits.test_x), path, amps, scale, K, rng)
+    acts, slopes, out = forward(Ws, digits.add_bias_input(digits.test_x), path, amps, scale, K, rng)
     return 100 * (out.argmax(axis=1) == digits.test_y).mean()
 
 
@@ -156,7 +175,7 @@ def cell(value):
     return (str(round(value, 1)) + "%").rjust(9)
 
 
-if __name__ == "__main__":
+def main():
     start = time.time()
     print("Test accuracy on 10,000 digit pictures (", epochs, "passes of training )")
     print()
@@ -185,7 +204,24 @@ if __name__ == "__main__":
               "   (", round(time.time() - start), "s )")
 
     print()
-    print("PART 3: THE WHOLE DESIGN. Flash + capacitor weights, no converters,")
+    print("PART 3: CLAMPED ReLU squash instead of sigmoid, going deeper")
+    print("        (ReLU needs smaller nudges: learning rate 0.01)")
+    global squash, learning_rate
+    squash = "relu"
+    learning_rate = 0.01
+    print("  depth  ideal   converters  NO conv,trained on chip  + cap filter")
+    for depth in [2, 4, 6, 8]:
+        print("   ", depth,
+              cell(train(depth, "ideal", "ideal")),
+              cell(train(depth, "converters", "converters")),
+              "       ", cell(train(depth, "analog", "analog")),
+              "        ", cell(train(depth, "analog", "analog", K=16)),
+              "   (", round(time.time() - start), "s )")
+    squash = "sigmoid"
+    learning_rate = 0.05
+
+    print()
+    print("PART 4: THE WHOLE DESIGN. Flash + capacitor weights, no converters,")
     print("        2 hidden layers, trained on chip, cap filter K=16, flash wear on")
     print("        (endurance scaled to 1,000), comparator-flagged healing with")
     print("        1 spare per 16 cells, 5% heat drift on neighbors.")
@@ -199,3 +235,7 @@ if __name__ == "__main__":
     acc = train(2, "analog", "analog", K=16, chip_weights=True)
     print("   test accuracy:", round(acc, 2), "%   (", round(time.time() - start), "s )")
     digits.wear_report(last_grids)
+
+
+if __name__ == "__main__":
+    main()
