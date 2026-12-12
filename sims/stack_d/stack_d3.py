@@ -63,6 +63,12 @@ def default_settings():
         full_share=0.9,                  # "helpful synapses all maxed" = this share at their cap
         # --- step 3: depth (off in steps 1-2) ---
         depth=False,
+        depth_share=0.25,                # layer 2 has this many reserve neurons per layer-1 neuron
+        init2_max=4,                     # layer 2 listens loosely: few switches on at the start
+        th2=10.0,                        # layer-2 threshold (packets)
+        drain2_unit=0.5,                 # packets per layer-2 drain switch
+        grace2=0,                        # layer-2 "before" window (steps)
+        commit_n=30,                     # a layer-2 neuron that has fired this many times is committed
     )
 
 
@@ -93,8 +99,16 @@ class StackD3:
         self.theta = np.zeros(N, np.float32)                 # short-term threshold rise
         target = s["k_win"] / self.gsize.mean()
         self.p_bal_down = s["p_bal_up"] * target / (1 - target)
-        self.A = np.full((N, 10), s["ans_init"], np.int16)   # answer push synapses
-        self.NG = np.full((N, 10), s["ng_init"], np.int16)   # no-go synapses
+        # step 3: layer 2 of reserve neurons listening (loosely) to layer-1 spikes
+        self.M = M = int(s["depth_share"] * N) if s["depth"] else 0
+        self.k2 = rng.integers(0, s["init2_max"] + 1, (N, M)).astype(np.int16)
+        self.m2 = np.full(M, s["m_init"], np.int16)
+        self.theta2 = np.zeros(M, np.float32)
+        self.fires2 = np.zeros(M, np.int64)
+        self.committed = np.zeros(M, bool)
+        self.p_bal_down2 = s["p_bal_up"] * (1.0 / max(M, 2)) / (1 - 1.0 / max(M, 2))
+        self.A = np.full((N + M, 10), s["ans_init"], np.int16)   # answer push synapses (layer 1, then layer 2)
+        self.NG = np.full((N + M, 10), s["ng_init"], np.int16)   # no-go synapses
         self.flips_feat = self.flips_ans = self.flips_ng = 0
         self.seen = 0
         self.run_correct = []
@@ -129,6 +143,14 @@ class StackD3:
         a_left = np.ones((n, 1), np.float32)
         a_drain = np.zeros((n, 1), bool)
         groups = [np.nonzero((self.gid == g) & self.active)[0] for g in range(G)]
+        M = self.M
+        W2 = self.k2.astype(np.float32)
+        dr2 = self.m2.astype(np.float32) * s["drain2_unit"]           # layer-2 drain switches are smaller
+        th2 = s["th2"] + self.theta2
+        v2 = np.zeros((n, M), np.float32)
+        first2 = np.full((n, M), -1, np.int16)
+        count2 = np.zeros((n, M), np.float32)
+        left2 = np.ones((n, 1), np.float32)
         for t in range(T):
             pre = (t_in == t).astype(np.float32)
             I = pre @ W
@@ -147,13 +169,26 @@ class StackD3:
             for g, cols in enumerate(groups):
                 gcount[:, g] += spk[:, cols].sum(1)
             g_drain |= gcount >= s["k_win"]
+            if M:
+                # layer 2: same kind of neurons, one drain group, first one wins
+                I2 = spk @ W2 - (dr2 if t == 0 else 0) - (left2 <= 0) * dr2 * s["burst"]
+                v2 = s["leak"] * v2 + I2
+                s2 = sd.StackD._cross(v2, th2, left2)
+                v2[s2] = 0.0
+                first2[s2 & (first2 < 0)] = t
+                s2 = s2.astype(np.float32)
+                count2 += s2
+                left2 -= s2.sum(1, keepdims=True)
+                feats = np.concatenate([spk, s2 * self.committed], axis=1)   # only committed ones reach the answers
+            else:
+                feats = spk
             # no-go drains (one per answer line) see the same feature spikes first
-            vng = s["leak"] * vng + spk @ NG
+            vng = s["leak"] * vng + feats @ NG
             ng = vng >= s["th_ng"]
             vng[ng] = 0.0
-            Ia = spk @ A - ng * s["ng_drain"] - a_drain * 1e5
+            Ia = feats @ A - ng * s["ng_drain"] - a_drain * 1e5
             va = s["leak"] * va + Ia
-            charge_a += np.maximum(spk @ A, 0)
+            charge_a += np.maximum(feats @ A, 0)
             sa = sd.StackD._cross(va, np.full(10, s["th_ans"], np.float32), a_left)
             va[sa] = 0.0
             first_a[sa & (first_a < 0)] = t
@@ -161,7 +196,8 @@ class StackD3:
             a_drain |= a_left <= 0
         fired_a = first_a >= 0
         score = np.where(fired_a, 1e6 - first_a, 0) + 1e-6 * charge_a   # first to fire; else most charge
-        return dict(t_in=t_in, first=first, count=count, first_a=first_a, answer=score.argmax(1))
+        return dict(t_in=t_in, first=first, count=count, first_a=first_a, answer=score.argmax(1),
+                    first2=first2, count2=count2)
 
     # -- learning -------------------------------------------------------------------
 
@@ -199,12 +235,32 @@ class StackD3:
                 self.flips_feat += int(on.sum() + off.sum())
                 self.k[:, J] = new
                 self._grow_synapses(J, before, new, cap, on)
+            # ---- step 3: rule 1 in layer 2 (inputs = layer-1 spike times) ----
+            if feat and self.M:
+                f2 = r["first2"][b]
+                J2 = np.nonzero(f2 >= 0)[0]
+                if len(J2):
+                    p = s["p_feat"] * (s["boost"] if right else 1.0)
+                    fired1 = (first >= 0)[:, None]
+                    before = fired1 & (first[:, None] <= f2[J2][None, :] + s["grace2"])
+                    after = fired1 & ~before
+                    old = self.k2[:, J2]
+                    coin = rng.random(before.shape, dtype=np.float32) < p
+                    new = np.clip(old + (before & coin) - (after & coin), 0, U).astype(np.int16)
+                    self.k2[:, J2] = new
+                    self.fires2[J2] += 1
+                    self.committed |= self.fires2 >= s["commit_n"]
+            if self.M:
+                first_all = np.concatenate([first, np.where(self.committed, r["first2"][b], -1)])
+            else:
+                first_all = first
             # ---- answer line that fired: push synapses and its no-go drain ----
             if out:
                 Jo = np.nonzero(r["first_a"][b] >= 0)[0]
                 for c in Jo:
                     ta = r["first_a"][b, c]
-                    tag = ((first >= 0) & (first <= ta)).astype(np.int16) - ((first >= 0) & (first > ta)).astype(np.int16)
+                    fa = first_all
+                    tag = ((fa >= 0) & (fa <= ta)).astype(np.int16) - ((fa >= 0) & (fa > ta)).astype(np.int16)
                     pa = s["p_ans"] * (s["boost"] if right else 1.0)
                     coin = rng.random(len(tag)) < pa
                     old = self.A[:, c]
@@ -228,6 +284,12 @@ class StackD3:
             self.m = np.clip(self.m + up.sum(0) - down.sum(0), 0, s["m_cap"]).astype(np.int16)
             # ---- short-term threshold capacitor ----
             self.theta = self.theta * s["th_keep"] ** n + s["th_plus"] * r["count"].sum(0)
+            if self.M:
+                f2 = r["first2"] >= 0
+                up = (rng.random(f2.shape) < s["p_bal_up"]) & f2
+                down = (rng.random(f2.shape) < self.p_bal_down2) & ~f2
+                self.m2 = np.clip(self.m2 + up.sum(0) - down.sum(0), 0, s["m_cap"]).astype(np.int16)
+                self.theta2 = self.theta2 * s["th_keep"] ** n + s["th_plus"] / 20.0 * r["count2"].sum(0)
             self._grow_slow(r)
         self.seen += n
         return r
@@ -335,6 +397,10 @@ class StackD3:
         print(f"      drain (balance) switches per neuron (10/50/90%): "
               f"{', '.join(f'{v:.0f}' for v in out['drain_switches'])}; "
               f"no-go switches (average): {out['nogo_switches_mean']:.1f}", flush=True)
+        if self.M:
+            out.update(layer2=self.M, committed=int(self.committed.sum()))
+            print(f"      layer 2: {self.M} neurons, {int(self.committed.sum())} committed "
+                  f"(fired {self.s['commit_n']}+ times)", flush=True)
         if self.s["grow"]:
             print(f"      placed neurons {out['active_neurons']} of {self.s['n_feat']}; synapses connected "
                   f"{100 * out['synapses_connected']:.1f}%; switches per synapse {out['switches_per_synapse']:.1f} "
