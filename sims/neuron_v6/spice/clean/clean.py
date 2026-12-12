@@ -1,0 +1,67 @@
+# clean.py : leo's consolidated neuron (2026-12-12 15:23). ONLY these 5 parts:
+#  1 inputs : 100 lines, each = diode (diode-wired N transistor) + RRAM cell.
+#             RRAM = simple two-state resistor (ASSUMED: on 2 Mohm, off 200 Mohm,
+#             10% device-to-device spread). Continuous input voltages.
+#  2 core   : 4.5 pF capacitor, natural leak only.
+#  3 thresh : threshold cap (1 pF) sitting on the base voltage, raised by leo's
+#             output tap (cap + 2 one-way valves from the OUTPUT wire), natural leak.
+#  4 firing : ONE transistor: P transistor, source = core, gate = threshold wire,
+#             drain = output wire. It opens when the core rises a transistor
+#             threshold (~0.5-0.7 V) above the threshold wire.
+#  5 output : output wire -> next neurons' input lines (diode + RRAM on)
+#             and a drain to ground (ASSUMED 2.4 Mohm, a bit harder than a line).
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import numpy as np
+import spice
+from build import sigma
+
+DEF = dict(Cc=4.5e-12, Cth=1e-12, Ctap=60e-15, vbase=0.2, Ron=2e6, Roff=200e6,
+           rspread=0.10, Rdrain=2.4e6, load=10, Wf=1, Lf=0.5)
+
+
+def mismatch(rng, n):
+    return dict(dd=rng.normal(0, sigma("n", 0.42, 1), n), rr=rng.normal(0, 1, n),
+                df=rng.normal(0, sigma("p", 1, 0.5)))
+
+
+def zero(n):
+    return dict(dd=np.zeros(n), rr=np.zeros(n), df=0.0)
+
+
+def common(p):
+    return f"Vdd vdd 0 1.8\nVbase vbase 0 {p['vbase']}\n"
+
+
+def neuron(tag, p, mm, inputs, on):
+    s = []
+    for i, (src, o) in enumerate(zip(inputs, on)):
+        R = (p["Ron"] if o else p["Roff"]) * (1 + p["rspread"] * mm["rr"][i])
+        s.append(f"Vi{tag}_{i} in{tag}_{i} 0 {src}")
+        s.append(f"Xd{tag}_{i} in{tag}_{i} in{tag}_{i} m{tag}_{i} 0 nmos W=0.42 L=1 dvt={mm['dd'][i]:.5g}")
+        s.append(f"Rr{tag}_{i} m{tag}_{i} core{tag} {R:.4g}")
+    s.append(f"Cc{tag} core{tag} 0 {p['Cc']}")
+    s.append(f".ic v(core{tag})=0")
+    # 3 threshold
+    s.append(f"Cth{tag} th{tag} vbase {p['Cth']}")
+    s.append(f".ic v(th{tag})={p['vbase']}")
+    if p["Ctap"] > 0:
+        s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
+        s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
+        s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
+    # 4 firing transistor (body tied to vdd, as every P transistor here)
+    s.append(f"Xf{tag} out{tag} th{tag} core{tag} vdd pmos W={p['Wf']} L={p['Lf']} dvt={mm['df']:.5g}")
+    # 5 output: next neurons' lines (load lines in parallel) + drain
+    n = p["load"]
+    s.append(f"Xld{tag} out{tag} out{tag} o2{tag} 0 nmos W={0.42*n:.4g} L=1")
+    s.append(f"Rln{tag} o2{tag} c2{tag} {p['Ron']/n:.4g}")
+    s.append(f"Cn{tag} c2{tag} 0 {p['Cc']*n:.4g}")
+    s.append(f".ic v(c2{tag})=0")
+    s.append(f"Vdr{tag} out{tag} dr{tag} 0")
+    s.append(f"Rdr{tag} dr{tag} 0 {p['Rdrain']}")
+    return "\n".join(s) + "\n"
+
+
+def run(name, body, tstop, vecs, step="10n"):
+    os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    return spice.run(name, body, f"tran {step} {tstop} 0 {step}\nwrdata OUT " + " ".join(vecs))
