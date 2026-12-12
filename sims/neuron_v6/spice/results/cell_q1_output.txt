@@ -1,0 +1,4 @@
+t= 0.01s  ON cells M: 1.060 1.060 1.060 1.060 1.060   OFF cells M: 1.800 1.800 1.800 1.800 1.800   F=1.060  feed current 24.6 pA
+t= 1.00s  ON cells M: 1.060 1.060 1.060 1.060 1.060   OFF cells M: 1.800 1.800 1.800 1.800 1.800   F=1.060  feed current 24.9 pA
+t= 5.00s  ON cells M: 1.060 1.060 1.060 1.060 1.060   OFF cells M: 1.800 1.800 1.800 1.800 1.800   F=1.060  feed current 25.1 pA
+t= 9.99s  ON cells M: 1.060 1.060 1.060 1.060 1.060   OFF cells M: 1.800 1.800 1.800 1.800 1.800   F=1.060  feed current 25.1 pA

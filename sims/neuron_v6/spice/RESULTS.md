@@ -242,3 +242,38 @@ by the neuron's spike). Parts tested one at a time before building 100 of them.
 | Feed budget | an ON switch draws no current (its load is a transistor gate), so a weaker feed lowers ALL full caps together (1.79 → 1.52 V); none drops off |
 | Drip pFET, gate /REQ, L 4 µm | active + spike: full in 1 spike; active, no spike: 0.08 V/20 ms (junction leak); /REQ idling near threshold (1.26 V): fills in 20 ms with no spike; quiet + spike: full cap drained to ~1.1 V |
 | Drip nFET, gate VR (refractory node) | active + spike: stalls at 0.29 V (can't get above VR − threshold); quiet + spike: full cap emptied in 1 spike |
+
+# Switch cell with latch, feed budget and drip (`cell/`, 2026-12-12 ~19:10-21:30)
+Schematic: `results/switch_cell.png`. Builder `cell/cell.py`; tests `cell/q1_hold.py`, `q2_budget.py`,
+`q3_drip.py`, `q4_pattern.py`, line check `cell/line_in_neuron.py`. Outputs `results/cell_q*_output.txt`.
+
+Polarity is MIRRORED from the brief: the line transistor is a pFET (ON = memory node at the feed
+level ~1.06 V, OFF = memory node at 1.8 V). Measured reason (`line_in_neuron.py`): with an nFET line a
+quiet ON line pulls 2,000-10,000 nA out of the neuron, so it fires only if every ON line is active
+(10 ON: 3 or 7 active = 0 spikes, 10 active = 2,180/s). pFET line: 0.9-1.06 nA per active line at gate
+1.05-1.06 V (flat vs n1), quiet lines give and take nothing (10 ON: 3 / 7 / 10 active = 1,180 / 2,060 /
+2,580 spikes/s at gate 1.1 V). So quiet ON lines are no longer the leak; the neuron's own leak is.
+
+Parts per cell (7 transistors + 1 cap): line pFET (W 0.42 L 4); latch = inverter (2, ADDED) + feed gate
+nFET (L 1); standing draw pFET (1, ADDED, L 4, gate vlkf 1.3 V = 5 pA per ON cell); drip = 2 nFETs in
+series (W 0.42, L 1 and 20; gate 1 = input line, gate 2 = spike pulse; 1 ADDED because with pFET
+polarity the input line can't supply the charge, it gates it instead); Cm 50 fF. Per neuron: feed nFET
+(W 0.42 L 4, from F down to rail von 1.06 V, gate vfb = current limit); spike inverter (2, ADDED) turns
+/REQ into a clean 0 / 1.8 V pulse.
+
+| Test | Result |
+|---|---|
+| Q1 hold, 5 ON + 5 OFF, 10 s | ON stay at 1.060 V, OFF stay at 1.800 V, no creep; feed current 25 pA (5 pA per ON cell) |
+| Q2 20 cells start ON, sweep feed limit (vfb 1.55 / 1.57 / 1.58 / 1.59 / 1.595 / 1.60 / 1.65 V) | 0 / 3 / 5 / 0 / 17 / 20 / 20 stay ON. Feed level rises with load (1.06 -> 1.17 V = all lines weaker). Drop-off is a cascade, not a smooth cap |
+| Q3 input active + spike | flips ON at the 3rd spike (1 ms apart) |
+| Q3 input only / spike only / near threshold, no spike | stays OFF (1.800 / 1.755 / 1.800 V) |
+| Q3 cell ON + spike, input quiet or active | stays ON (not drained) |
+| Q4 run 1 (drip into feed line, Ld 6) | 300 ms: pattern lines ON 3/10 (start), nothing grew |
+| Q4 run 2 (same, Ld 5) | pattern 3/10, background 3 -> 9 grew |
+| Q4 run 3 (drip into fixed rail von, Ld 20) | all 100 cells ON by 60 ms |
+
+Why Q4 fails (measured): the drip must dump its charge somewhere. Into the shared feed line (runs 1-2),
+the 7 pattern cells dripping at once push the current-limited feed up (to 1.21 V) and choke each other,
+while lone background cells get through. Into a fixed rail (run 3), every ON cell with an active input
+also leaks to that rail during spikes, which holds the feed down so the budget never bites.
+A first try at blocking the drip on ON cells (extra pFET gated by Mb) stalls the flip at 1.54 V.

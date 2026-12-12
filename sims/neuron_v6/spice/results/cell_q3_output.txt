@@ -1,0 +1,6 @@
+input active + spike: M after 1/3/10/20 pulses = 1.666 / 1.478 / 1.061 / 1.061  -> flips ON at pulse 3   spk idle 0.00 V
+input only (no spike): M after 1/3/10/20 pulses = 1.801 / 1.800 / 1.800 / 1.800  (stays OFF)   spk idle 0.00 V
+spike only (input quiet): M after 1/3/10/20 pulses = 1.773 / 1.759 / 1.755 / 1.755  (stays OFF)   spk idle 0.00 V
+input active + neuron near threshold, no spike: M after 1/3/10/20 pulses = 1.801 / 1.800 / 1.800 / 1.800  (stays OFF)   spk idle 0.00 V
+spike only, cell starts ON (must not drain): M after 1/3/10/20 pulses = 1.061 / 1.061 / 1.061 / 1.061  (stays ON)   spk idle 0.00 V
+input active + spike, cell starts ON: M after 1/3/10/20 pulses = 1.061 / 1.061 / 1.061 / 1.061  (stays ON)   spk idle 0.00 V
