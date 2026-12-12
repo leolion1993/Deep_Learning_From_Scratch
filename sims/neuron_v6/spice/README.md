@@ -20,6 +20,7 @@ Circuit picture: `results/neuron_schematic.png`. Numbers: `RESULTS.md`.
 | `kick_test.py` | leo's idea 1: the comparator's nudge as the threshold step (it doesn't work) |
 | `tap_test.py` | leo's idea 2: sip the step from the output pulse (it works; now the default) |
 | `line1_test.py` | leo's idea 3: a 1-transistor input line |
+| `rline_test.py` | leo's idea 4: 1 switch + series resistor input line |
 | `draw_schematic.py` | draws `results/neuron_schematic.png` |
 
 ## Reused from `sims/spice` (PR 3)

@@ -71,3 +71,21 @@ random noise (±0.07) and a per-neuron offset (±0.3) if it is meant to behave l
 | Comparator | PR 3's 5-transistor P-input amplifier + 2 inverters, full 1 µA only around the check (otherwise it nudged the threshold wire by 16%) |
 | Threshold stepper | leo's output tap: 2.3 fF + 2 diode-wired N transistors |
 | Per neuron | ~416 transistors (400 in the lines), ~1.8 µW comparator while checking |
+
+## leo's idea 4: 1 switch + series resistor input line (`rline_test.py`)
+
+The input wire goes through a resistor and the switch (fully on) straight into the core.
+R = 112 MΩ gives 14.7 mV (0.9 line-charges) per full 1.8 V, 100 ns spike.
+
+| Test | Result |
+|---|---|
+| Spike height | **exactly proportional**: 25/50/75% height → 25/50/75% charge |
+| Core already holding charge (net over the tick) | 50 mV → 71%, 100 mV → 43%, 200 mV → **negative** (it loses more than the spike adds) |
+| Back-flow, input wire at 0 V | the core keeps **0.916 per tick per ON line** (10 ON lines: 0.42 per tick) |
+| Switch mismatch | 0% (the resistor sets everything). Resistor spread isn't in the sky130 models, so it wasn't tested |
+| Continuous sensor input (0.3 V held) | the core creeps toward 0.3 V (25, 48, 70 … 176 mV) and can never pass the sensor voltage |
+| Size | 112 MΩ of sky130's highest-value poly (2000 Ω/sq) = 19.6 mm of strip, **~20,000 µm² per line** vs ~15-20 µm² for the 4-transistor line |
+
+So it is simple and gives proportional inputs. But the core can only charge up to roughly the
+input voltage, every ON line leaks the core back into the wire when the input is low, and
+the resistor is about 1000x bigger than the whole 4-transistor line.
