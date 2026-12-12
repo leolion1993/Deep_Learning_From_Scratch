@@ -1,0 +1,15 @@
+* sky130_mini.spice
+* Loads ONLY the two transistor types we use, at the "typical" corner (tt),
+* at room temperature unless a sim says otherwise:
+*   sky130_fd_pr__nfet_01v8   N-type transistor, 1.8 V
+*   sky130_fd_pr__pfet_01v8   P-type transistor, 1.8 V
+* Sizes (W, L) are written in micrometers (um) because of the scale line.
+.option scale=1.0u
+.param mc_mm_switch=0
+.param mc_pr_switch=0
+.include "../pdk/sky130_fd_pr/cells/nfet_01v8/sky130_fd_pr__nfet_01v8__tt.corner.spice"
+.include "../pdk/sky130_fd_pr/cells/pfet_01v8/sky130_fd_pr__pfet_01v8__tt.corner.spice"
+.include "../pdk/sky130_fd_pr/models/parameters/lod.spice"
+.include "../pdk/sky130_fd_pr/models/corners/tt/nonfet.spice"
+.include "../pdk/sky130_fd_pr/cells/nfet_01v8/sky130_fd_pr__nfet_01v8__mismatch.corner.spice"
+.include "../pdk/sky130_fd_pr/cells/pfet_01v8/sky130_fd_pr__pfet_01v8__mismatch.corner.spice"

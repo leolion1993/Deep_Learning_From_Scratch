@@ -1,0 +1,20 @@
+A) plain N switch, gate 1.8 V
+   core at    0 mV before the spike ->   -0.00 mV after  (added  -0.00 mV, spread 0.00 mV)
+   core at   50 mV before the spike ->   -0.00 mV after  (added -50.00 mV, spread 0.00 mV)
+   core at  100 mV before the spike ->   -0.00 mV after  (added -100.00 mV, spread 0.00 mV)
+   core at  200 mV before the spike ->   -0.00 mV after  (added -200.00 mV, spread 0.00 mV)
+   core at  400 mV before the spike ->   -0.00 mV after  (added -400.00 mV, spread 0.00 mV)
+   -> the spike's charge flows back out when the spike ends (the switch
+      works both ways), and it also drains what the core already held.
+
+B) P switch, gate at 0.87 V (narrow)
+   core at    0 mV before the spike ->   15.82 mV after  (added  15.82 mV, spread 0.53 mV)
+   core at   50 mV before the spike ->   65.89 mV after  (added  15.89 mV, spread 0.55 mV)
+   core at  100 mV before the spike ->  115.75 mV after  (added  15.75 mV, spread 0.48 mV)
+   core at  200 mV before the spike ->  215.78 mV after  (added  15.78 mV, spread 0.49 mV)
+   core at  400 mV before the spike ->  415.64 mV after  (added  15.64 mV, spread 0.47 mV)
+   spike 1% lower (1.782 V): -32.2% charge
+   spike 2% lower (1.764 V): -54.2% charge
+   spike 5% lower (1.71 V): -85.9% charge;  spike 10% longer: +10.6% charge
+   charge pulled from the sender's wire: 2.7 fC per neuron per spike
+

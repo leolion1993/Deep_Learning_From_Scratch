@@ -1,0 +1,73 @@
+# Results: the single switch neuron in SPICE (2026-12-12)
+
+SkyWater 130 nm, typical corner, 27 °C, ngspice 42. 1 tick = 1 µs.
+**1 line-charge = 16.25 mV on the 100 fF core (1.6 fC).** Every number below is
+given in line-charges so it can go straight into `neuron.py`.
+AI first draft: an analog designer should review it. The full printouts are in `results/*_output.txt`.
+
+## Numbers for the Python placeholders (suggested only, `neuron.py` NOT changed)
+
+| Python setting | Now | SPICE says | Notes |
+|---|---|---|---|
+| `CHARGE_PER_LINE` | 1.0 | **1.0** (the unit) | lines differ by **3%** from each other. A line with its switch OFF still adds 1.3% (switching kick) |
+| (new) many lines at once | exactly additive | additive up to ~20 lines; 40 → 38, 60 → 52, 100 → 68 | the current sources run out of room above ~0.3 V on the core |
+| `CORE_LEAK` | 0.9 | **0.92** (bucket leak) | 0.915-0.925 for 4-10 line-charges, 0.95 near 1 line-charge (switch kick). A leak *transistor* doesn't keep a fixed fraction: 0.92 at 10 line-charges but 0.70 near 1 |
+| `BASE_THRESHOLD` | 3.0 | 3 is fine (see below) | set it halfway between whole line counts (e.g. 2.5 or 3.5). Exactly 3.0 makes "3 lines" a coin flip on a real chip |
+| `THRESHOLD_STEP` | 1.0 | **~0.9** first step, shrinking as the threshold rises | leo's output tap, 2.3 fF: 0.9 line-charges at base, ~0.45 when the threshold is ~6 line-charges above base. Spread 2% |
+| `THRESHOLD_LEAK` | 0.8 | **0.8** (bucket leak to base) | set by a cap ratio, and it can't go below base |
+
+## Base threshold: how small can it be?
+
+30 SPICE neurons with random part variation for each k (`part3_reliability.py`):
+
+| base k | neurons fire at (average) | fixed spread neuron-to-neuron | as % of k | random noise toss-up zone, as % of k |
+|---|---|---|---|---|
+| 1 | 1.50 | ±0.30 (3 of 30 never fired) | 30% | ±15% |
+| 3 | 3.29 | ±0.40 | 13% | ±5% |
+| 5 | 5.03 | ±0.43 | 9% | ±3% |
+| 10 | 9.68 | ±0.28 | 3% | ±1.5% |
+| 15 | 14.28 | ±0.27 | 2% | ±1.0% |
+| 20 | 19.02 | ±0.10 | 0.5% | ±0.7% |
+
+- **Fixed differences** (each neuron is built slightly differently) are about ±0.3-0.4
+  line-charges at every k. Most of it is comparator offset (±0.33 line-charges, part1 1e).
+  They don't grow with k, so a bigger k only makes them smaller *as a percentage*.
+  They stay the same for each neuron over time, so learning can absorb them.
+- The **average shift** (e.g. 3.29 instead of 3) is the same for every neuron, so the
+  shared base voltage can correct it once.
+- **Random noise** is ±0.07 line-charges per decision (comparator 1.16 mV, plus kT/C 0.2 mV
+  on each cap and 0.15 mV of line shot noise). A neuron only gives different answers
+  to the same input when that input lands within ±0.15 line-charges of its own threshold.
+- **The claim "10-20 is safer than 3" is only true in percent.** Counted in lines, a neuron
+  with base 3 is as exact as one with base 15. k = 1 is shaky: the switching kicks are
+  about as big as one line.
+- The k = 20 spread (0.10) is lower than the trend suggests. With only 30 neurons, treat it
+  as "≤ 0.3".
+
+## Python vs SPICE, same inputs as demo.py (`part2_neuron.py`)
+
+Both use base 3, core keep 0.92, step 1.0, threshold keep 0.8. They agree tick for tick
+until tick 6. There the core (3.89) and the threshold (3.88) were equal to within 0.01
+line-charges. Python fired and SPICE didn't, and after that the histories differ.
+Near-ties are decided by tiny circuit effects, so the Python model should add a small
+random noise (±0.07) and a per-neuron offset (±0.3) if it is meant to behave like the chip.
+
+## leo's ideas tested
+
+| Idea | Result |
+|---|---|
+| Use the comparator's nudge on the threshold wire as the threshold step | **No.** The nudge goes up as the core charges and back down at reset: net −0.01 mV per fire (`kick_test.py`) |
+| Sip the step from the output pulse (tiny cap + 2 one-way valves) | **Yes, now the default.** 2.3 fF → 0.9 line-charges per fire at base, 2% spread, no pump or bias needed. The step shrinks as the threshold rises, giving a soft ceiling (`tap_test.py`) |
+| 1-transistor input line, plain switch (spike straight through) | **No.** The charge flows back out when the spike ends, and it drains the core too (`line1_test.py`) |
+| 1-transistor input line, switch that only lets a trickle through (P transistor, gate at a shared 0.87 V) | **Works, with a catch.** 15.8 mV per spike at any core level, 3-4% spread, 1.6 fC drawn from the sender. But a spike 1% lower gives 32% less charge (2% lower: −54%). The 4-transistor line doesn't care about spike height. It only works if every spike has exactly the same height |
+
+## Design choices behind these numbers
+
+| Part | Value |
+|---|---|
+| Input line | 4 transistors: switch, current source (P 2×4 µm, ~16 nA), steer-in, steer-away (reused current-steering idea from PR 3) |
+| Core cap / threshold cap | 100 fF / 100 fF (reused size from PR 3) |
+| Leaks | "bucket" = 2 switches + 11 fF (core) or 25 fF (threshold, to base), once per tick |
+| Comparator | PR 3's 5-transistor P-input amplifier + 2 inverters, full 1 µA only around the check (otherwise it nudged the threshold wire by 16%) |
+| Threshold stepper | leo's output tap: 2.3 fF + 2 diode-wired N transistors |
+| Per neuron | ~416 transistors (400 in the lines), ~1.8 µW comparator while checking |

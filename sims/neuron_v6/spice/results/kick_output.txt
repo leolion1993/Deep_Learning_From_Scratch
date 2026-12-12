@@ -1,0 +1,3 @@
+comparator always on, Cth 50 fF: per FIRE -0.52 mV (spread 2.25, 228 fires); per quiet tick +10.50 mV (spread 1.33)
+comparator always on, Cth 100 fF: per FIRE -0.01 mV (spread 0.04, 240 fires); per quiet tick +nan mV (spread nan)
+comparator on only at CHECK, Cth 100 fF: per FIRE -0.01 mV (spread 0.02, 240 fires); per quiet tick +nan mV (spread nan)
