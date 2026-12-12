@@ -44,9 +44,20 @@ def neuron(tag, p, mm, inputs, on):
     s.append(f"Cc{tag} core{tag} 0 {p['Cc']}")
     s.append(f".ic v(core{tag})=0")
     # 3 threshold
-    s.append(f"Cth{tag} th{tag} vbase {p['Cth']}")
-    s.append(f".ic v(th{tag})={p['vbase']}")
-    if p["Ctap"] > 0:
+    series = p.get("series_th", False)
+    if series:
+        # threshold cap IN SERIES between the core and the hillock's input u.
+        # u = core - (charge on the cap). Base voltage = the first inverter's
+        # N-transistor source. The tap pulls charge out of u on each fire.
+        s.append(f"Cth{tag} core{tag} u{tag} {p['Cth']}")
+        s.append(f".ic v(u{tag})=0")
+        s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
+        s.append(f"XD1{tag} u{tag} u{tag} x{tag} 0 nmos W=0.42 L=0.5")
+        s.append(f"XD2{tag} x{tag} x{tag} 0 0 nmos W=0.42 L=0.5")
+    else:
+        s.append(f"Cth{tag} th{tag} vbase {p['Cth']}")
+        s.append(f".ic v(th{tag})={p['vbase']}")
+    if p["Ctap"] > 0 and not series:
         s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
         s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
         s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
@@ -57,8 +68,10 @@ def neuron(tag, p, mm, inputs, on):
         #   inverter 2 (P + N): makes the clean spike (0 -> 1.8 V)
         #   feedback cap Cfb from spike back to core: the snap (positive feedback)
         #   reset transistor (N), gate = spike: dumps the core onto the output wire
-        s.append(f"Xa1p a{tag} core{tag} vdd vdd pmos W=0.42 L=2")
-        s.append(f"Xa1n a{tag} core{tag} th{tag} 0 nmos W=0.42 L=1 dvt={mm['df']:.5g}")
+        inp = f"u{tag}" if series else f"core{tag}"
+        src = "vbase" if series else f"th{tag}"
+        s.append(f"Xa1p a{tag} {inp} vdd vdd pmos W=0.42 L=2")
+        s.append(f"Xa1n a{tag} {inp} {src} 0 nmos W=0.42 L=1 dvt={mm['df']:.5g}")
         s.append(f"Xa2p spk{tag} a{tag} vdd vdd pmos W=0.84 L=0.15")
         s.append(f"Xa2n spk{tag} a{tag} 0 0 nmos W=0.42 L=0.15")
         s.append(f"Cfb{tag} spk{tag} core{tag} {p['Cfb']}")
