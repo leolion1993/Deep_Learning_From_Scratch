@@ -51,9 +51,13 @@ def neuron(tag, p, mm, inputs, on):
         # N-transistor source. The tap pulls charge out of u on each fire.
         s.append(f"Cth{tag} core{tag} u{tag} {p['Cth']}")
         s.append(f".ic v(u{tag})=0")
-        s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
-        s.append(f"XD1{tag} u{tag} u{tag} x{tag} 0 nmos W=0.42 L=0.5")
-        s.append(f"XD2{tag} x{tag} x{tag} 0 0 nmos W=0.42 L=0.5")
+        if p["Ctap"] > 0 or p.get("valves"):
+            # the tap's 2 one-way valves; with Ctap=0 and valves=True only the
+            # valves are kept (they clip the dip below ground after each spike)
+            if p["Ctap"] > 0:
+                s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
+            s.append(f"XD1{tag} u{tag} u{tag} x{tag} 0 nmos W=0.42 L=0.5")
+            s.append(f"XD2{tag} x{tag} x{tag} 0 0 nmos W=0.42 L=0.5")
     else:
         s.append(f"Cth{tag} th{tag} vbase {p['Cth']}")
         s.append(f".ic v(th{tag})={p['vbase']}")
@@ -61,7 +65,9 @@ def neuron(tag, p, mm, inputs, on):
         s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
         s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
         s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
-    if p.get("latch") == "hillock":
+    if p.get("latch") == "none":
+        pass   # no firing part (used only to measure the core's ceiling)
+    elif p.get("latch") == "hillock":
         # 4 firing part = Mead's axon hillock (leo OK'd 2026-12-12 15:33):
         #   inverter 1 (P + N): its N transistor sits on the THRESHOLD wire,
         #     so it flips when the core gets ~a transistor threshold above it
@@ -70,10 +76,10 @@ def neuron(tag, p, mm, inputs, on):
         #   reset transistor (N), gate = spike: dumps the core onto the output wire
         inp = f"u{tag}" if series else f"core{tag}"
         src = "vbase" if series else f"th{tag}"
-        s.append(f"Xa1p a{tag} {inp} vdd vdd pmos W=0.42 L=2")
-        s.append(f"Xa1n a{tag} {inp} {src} 0 nmos W=0.42 L=1 dvt={mm['df']:.5g}")
-        s.append(f"Xa2p spk{tag} a{tag} vdd vdd pmos W=0.84 L=0.15")
-        s.append(f"Xa2n spk{tag} a{tag} 0 0 nmos W=0.42 L=0.15")
+        s.append(f"Xa1p{tag} a{tag} {inp} vdd vdd pmos W=0.42 L=2")
+        s.append(f"Xa1n{tag} a{tag} {inp} {src} 0 nmos W=0.42 L=1 dvt={mm['df']:.5g}")
+        s.append(f"Xa2p{tag} spk{tag} a{tag} vdd vdd pmos W=0.84 L=0.15")
+        s.append(f"Xa2n{tag} spk{tag} a{tag} 0 0 nmos W=0.42 L=0.15")
         s.append(f"Cfb{tag} spk{tag} core{tag} {p['Cfb']}")
         s.append(f"Xrs{tag} core{tag} spk{tag} out{tag} 0 nmos W={p['Wg']} L={p['Lg']}")
     elif p.get("latch"):

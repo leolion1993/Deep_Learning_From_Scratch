@@ -149,3 +149,26 @@ Needed for reliable emptying (**additions, not built**, for leo to decide):
 
 It does not cancel out: each fire lowers the threshold about 25 mV, mostly when the fire ends
 and the comparator's input is switched back from ground onto the threshold wire.
+
+# Clean 5-part neuron (leo, 2026-12-12 15:23 onward): `clean/`
+
+Inputs: diode + RRAM (ASSUMED on 2 MΩ / off 200 MΩ, 10% spread). Core 4.5 pF. Firing: Mead's axon
+hillock (2 inverters + 1 pF feedback cap + reset transistor dumping the core onto the output wire).
+The threshold cap (1 pF) sits in series between the core and the hillock, and the base (0.2 V) is the first
+inverter's N source. Output goes to 10 next lines + a 2.4 MΩ drain. Printout: `results/final_output.txt`.
+
+| Test | Result |
+|---|---|
+| 1 firing transistor | no snap; core settles at 1.09 V |
+| 2 core-powered transistors | no snap; core sags to 0.35 V |
+| Axon hillock, 1 line steady | 7 spikes / 100 µs, every 12.6 µs, each 1.7 µs; core fires at 834 mV and drops to 486 mV |
+| 30 mismatched neurons | all fire; fire point 824 ± 5 mV; core after spike 485 ± 5 mV |
+| 10 / 100 lines steady | one spike that never ends (the inputs out-feed the drain) |
+| Core ceiling (RRAM, 1 line, 1.8 V) | 1.19 V |
+| Threshold, no tap | does not climb (6 mV, flat) |
+| Threshold, tap's 2 valves only | climbs ~10 mV per spike, but keeps rising after the input stops (45 → 97 mV over 5 ms): no cool-down |
+| Threshold, full tap 60 fF | climbs ~55 mV per spike, also keeps rising (179 → 224 mV over 5 ms) |
+| Size (estimate) | 100 lines ≈ 300-500 µm² (RRAM sits above the transistors); caps 4.5 + 1 + 1 pF ≈ 3,250 µm² at ~2 fF/µm² (estimate); hillock ≈ 10 µm² |
+
+Correction: an earlier message said "the fire itself raises the threshold". That was wrong.
+The climb came from the tap's valves, which were still connected in that run.

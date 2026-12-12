@@ -1,0 +1,15 @@
+1) THRESHOLD extra above base, input on 60 us then off (feedback cap 1 pF)
+   no tap              : before each spike 6, 6, 6, 6 mV; after input stops: 70 us 4, 1 ms 4, 5 ms 4 mV
+   tap's 2 valves only : before each spike 10, 19, 29, 40 mV; after input stops: 70 us 45, 1 ms 58, 5 ms 97 mV
+   full tap 60 fF      : before each spike 29, 84, 141 mV; after input stops: 70 us 179, 1 ms 193, 5 ms 224 mV
+
+2) 30 NEURONS with mismatch (1 line, steady 1.8 V, 100 us)
+   all fire: 30/30; spikes each 6-8
+   first fire at core 824 mV, spread 5 mV; core after spike 485 mV, spread 5 mV
+
+3) LINES ON (steady 1.8 V, 100 us)
+     1 lines: 7 spikes, every 12.6 us, each 1.7 us, core 834 -> 486 mV; to next 9.1 pC, to drain 4.4 pC
+    10 lines: 1 spikes, each 97.1 us, core 837 -> 982 mV; to next 19.0 pC, to drain 37.6 pC
+   100 lines: 1 spikes, each 98.8 us, core 841 -> 1140 mV; to next 21.1 pC, to drain 41.0 pC
+
+4) CORE CEILING with RRAM inputs (1 line, 1.8 V, no firing): 1194 mV
