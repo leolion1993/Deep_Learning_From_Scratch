@@ -18,7 +18,7 @@ from build import sigma
 
 DEF = dict(Cc=4.5e-12, Cth=1e-12, Ctap=60e-15, vbase=0.2, Ron=2e6, Roff=200e6,
            rspread=0.10, Rdrain=2.4e6, load=10, Wf=1, Lf=0.5,
-           latch=False, Wg=1, Lg=0.15)
+           latch=False, Wg=1, Lg=0.15, Cfb=0.5e-12)
 
 
 def mismatch(rng, n):
@@ -50,7 +50,20 @@ def neuron(tag, p, mm, inputs, on):
         s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
         s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
         s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
-    if p.get("latch"):
+    if p.get("latch") == "hillock":
+        # 4 firing part = Mead's axon hillock (leo OK'd 2026-12-12 15:33):
+        #   inverter 1 (P + N): its N transistor sits on the THRESHOLD wire,
+        #     so it flips when the core gets ~a transistor threshold above it
+        #   inverter 2 (P + N): makes the clean spike (0 -> 1.8 V)
+        #   feedback cap Cfb from spike back to core: the snap (positive feedback)
+        #   reset transistor (N), gate = spike: dumps the core onto the output wire
+        s.append(f"Xa1p a{tag} core{tag} vdd vdd pmos W=0.42 L=2")
+        s.append(f"Xa1n a{tag} core{tag} th{tag} 0 nmos W=0.42 L=1 dvt={mm['df']:.5g}")
+        s.append(f"Xa2p spk{tag} a{tag} vdd vdd pmos W=0.84 L=0.15")
+        s.append(f"Xa2n spk{tag} a{tag} 0 0 nmos W=0.42 L=0.15")
+        s.append(f"Cfb{tag} spk{tag} core{tag} {p['Cfb']}")
+        s.append(f"Xrs{tag} core{tag} spk{tag} out{tag} 0 nmos W={p['Wg']} L={p['Lg']}")
+    elif p.get("latch"):
         # 4 firing part, 2 transistors (leo OK'd 2026-12-12 15:25):
         #   TRIGGER: P transistor (own well tied to the core): opens when the core
         #            gets ~0.45 V above the threshold wire, and charges the tiny

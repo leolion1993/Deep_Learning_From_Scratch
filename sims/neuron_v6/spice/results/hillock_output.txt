@@ -1,0 +1,16 @@
+Cfb 0.5e-12
+spikes 4
+ t= 27.91us dur=    655ns core before  1004 min after  748.4 th 411.0->416.0
+ t= 46.37us dur=    730ns core before  1047 min after  774.3 th 462.8->465.2
+ t= 68.34us dur=    795ns core before  1080 min after  790.2 th 498.5->500.2
+ t= 94.25us dur=    860ns core before  1112 min after  804.5 th 527.4->528.6
+end core 0.895397423 next 0.0797130151 drainQ pC 1.1980238612959488
+Cfb 2e-12
+spikes 2
+ t= 39.24us dur=   2270ns core before  1073 min after  404.7 th 444.3->450.0
+ t= 80.60us dur=   2685ns core before  1145 min after  433.9 th 498.1->500.1
+end core 0.859298345 next 0.127952868 drainQ pC 1.9849339423062546
+Cfb 4.5e-12
+spikes 1
+ t= 62.38us dur=   5300ns core before  1241 min after   98.2 th 492.4->496.4
+end core 0.86482842 next 0.138372161 drainQ pC 2.142649594488526
