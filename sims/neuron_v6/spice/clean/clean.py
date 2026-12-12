@@ -17,12 +17,13 @@ import spice
 from build import sigma
 
 DEF = dict(Cc=4.5e-12, Cth=1e-12, Ctap=60e-15, vbase=0.2, Ron=2e6, Roff=200e6,
-           rspread=0.10, Rdrain=2.4e6, load=10, Wf=1, Lf=0.5)
+           rspread=0.10, Rdrain=2.4e6, load=10, Wf=1, Lf=0.5,
+           latch=False, Wg=1, Lg=0.15)
 
 
 def mismatch(rng, n):
     return dict(dd=rng.normal(0, sigma("n", 0.42, 1), n), rr=rng.normal(0, 1, n),
-                df=rng.normal(0, sigma("p", 1, 0.5)))
+                df=rng.normal(0, sigma("p", 1, 0.5)), dg=rng.normal(0, sigma("n", 1, 0.15)))
 
 
 def zero(n):
@@ -49,8 +50,20 @@ def neuron(tag, p, mm, inputs, on):
         s.append(f"Ctap{tag} out{tag} x{tag} {p['Ctap']}")
         s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
         s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
-    # 4 firing transistor (body tied to vdd, as every P transistor here)
-    s.append(f"Xf{tag} out{tag} th{tag} core{tag} vdd pmos W={p['Wf']} L={p['Lf']} dvt={mm['df']:.5g}")
+    if p.get("latch"):
+        # 4 firing part, 2 transistors (leo OK'd 2026-12-12 15:25):
+        #   TRIGGER: P transistor (own well tied to the core): opens when the core
+        #            gets ~0.45 V above the threshold wire, and charges the tiny
+        #            gate wire g of the GATE transistor from the core.
+        #   GATE:    N transistor from core to output wire. Once g is charged it
+        #            stays on by itself (g has no path down) until the core has
+        #            emptied; g then sinks back through the trigger's own well.
+        s.append(f"Xf{tag} g{tag} th{tag} core{tag} core{tag} pmos W={p['Wf']} L={p['Lf']} dvt={mm['df']:.5g}")
+        s.append(f"Xg{tag} core{tag} g{tag} out{tag} 0 nmos W={p['Wg']} L={p['Lg']} dvt={mm.get('dg', 0):.5g}")
+        s.append(f".ic v(g{tag})=0")
+    else:
+        # 4 firing transistor (body tied to vdd, as every P transistor here)
+        s.append(f"Xf{tag} out{tag} th{tag} core{tag} vdd pmos W={p['Wf']} L={p['Lf']} dvt={mm['df']:.5g}")
     # 5 output: next neurons' lines (load lines in parallel) + drain
     n = p["load"]
     s.append(f"Xld{tag} out{tag} out{tag} o2{tag} 0 nmos W={0.42*n:.4g} L=1")
