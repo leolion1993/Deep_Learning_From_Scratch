@@ -21,7 +21,7 @@ import numpy as np, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import spice
 
-CDEF = dict(Wl=0.42, Ll=4.0, Cm=50e-15, Lfg=1.0, Llk=4.0, Wd=0.42, Ld=20.0, Win=0.42, Linp=1.0, Wd3=0.42, block=1, vdrip=0.6, von=1.06, vfb=1.7, vlkf=1.3)
+CDEF = dict(Wl=0.42, Ll=4.0, Cm=50e-15, Lfg=1.0, Llk=4.0, Wd=0.42, Ld=2.0, Win=0.42, Linp=1.0, Wd3=0.42, block=1, vdrip=0.8, von=1.06, vfb=1.7, vlkf=1.3)
 
 def cell(tag, sender, n1, F, spk, p, rng=None):
     def d(kind, W, L):

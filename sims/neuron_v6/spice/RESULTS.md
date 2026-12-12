@@ -277,3 +277,18 @@ the 7 pattern cells dripping at once push the current-limited feed up (to 1.21 V
 while lone background cells get through. Into a fixed rail (run 3), every ON cell with an active input
 also leaks to that rail during spikes, which holds the feed down so the budget never bites.
 A first try at blocking the drip on ON cells (extra pFET gated by Mb) stalls the flip at 1.54 V.
+
+## Run 4: growth blocked on ON switches (leo OK'd 1 transistor + 1 wire, 2026-12-12 ~21:10)
+Names (leo): feed line = input budget line; memory capacitor; latch; standing draw; growth drip; spike cleaner.
+Added: blocker nFET (gate = memory capacitor) at the end of the growth drip, draining to a new 0.8 V
+growth drip wire (one per neuron). Drip order changed: spike transistor (W 0.42 L 2) at the memory
+capacitor end, input transistor next, blocker last (stops a spike alone from pumping charge in).
+- Drip table (`results/cell_q3_output.txt`): input + spike: ON at the 1st spike; input only / spike only /
+  near threshold: stays OFF; ON switch with input + spike: ~2 fC per 20 spikes (was ~640). Could not get
+  growth to need ~3 spikes: the blocker stops the pull at a fixed level within one spike, so it either
+  flips at once (wire <= 0.85 V) or stalls just above the flip point (wire >= 0.87 V).
+- Q1 re-check: holds 10 s (1.060 / 1.800 V). Q2 re-check (vfb 1.55-1.65): 0 / 2 / 0 / 12 / 16 / 20 / 20 stay ON.
+- Q4 (`results/cell_q4_run4_output.txt`, 300 ms): 60 ms: all 10 pattern + 17 background ON; 120 ms: ALL
+  dropped (0 ON, budget line 1.37 V); 180 ms: 1 pattern + 17 background; 240 ms: 0; 300 ms: 1 + 19.
+  Boom-bust: one-spike growth lets background in freely, and the budget drops everything at once instead
+  of the weakest few.
