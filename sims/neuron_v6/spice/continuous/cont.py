@@ -17,7 +17,7 @@ import numpy as np
 import spice
 from build import sigma
 
-DEF = dict(Cc=4.5e-12, Cth=1e-12, Ctap=23e-15, vbase=0.3, Lsw=100, icmp=1e-6, load=1, hold=False, Ldrain=120)
+DEF = dict(Cc=4.5e-12, Cth=1e-12, Ctap=23e-15, vbase=0.3, Lsw=100, icmp=1e-6, load=1, hold=False, Ldrain=120, ideal_cmp=False)
 
 
 def mismatch(rng, n):
@@ -48,7 +48,13 @@ def neuron(tag, p, mm, inputs, switch_on, fire=True):
         # HOLD (2 transistors): while not firing, the comparator's minus input
         # sees the threshold; once it fires, it sees ground instead, so the
         # exit switch stays on as long as the core holds any charge.
-        s.append(f"Xk{tag} core{tag} cin{tag} yes{tag} b{tag} vdd 0 vbc comparator_b d1={mm['d1']:.5g} d2={mm['d2']:.5g} d3={mm['d3']:.5g} d4={mm['d4']:.5g}")
+        if p["ideal_cmp"]:
+            # MEASUREMENT ONLY: an ideal comparator that draws no charge from
+            # its inputs, to separate the hold switch's effect from the real one's
+            s.append(f"Byes{tag} yes{tag} 0 V=1.8/(1+exp(-(v(core{tag})-v(cin{tag}))/0.001))")
+            s.append(f"Bb{tag} b{tag} 0 V=1.8-v(yes{tag})")
+        else:
+            s.append(f"Xk{tag} core{tag} cin{tag} yes{tag} b{tag} vdd 0 vbc comparator_b d1={mm['d1']:.5g} d2={mm['d2']:.5g} d3={mm['d3']:.5g} d4={mm['d4']:.5g}")
         s.append(f"Xh1{tag} cin{tag} b{tag} th{tag} 0 nmos W=0.42 L=0.15")
         s.append(f"Xh2{tag} cin{tag} yes{tag} 0 0 nmos W=0.42 L=0.15")
         # EXIT SWITCH: core -> output wire while firing
@@ -59,9 +65,10 @@ def neuron(tag, p, mm, inputs, switch_on, fire=True):
         s.append(f"Xdr2{tag} dm{tag} vdd 0 0 nmos W=0.42 L={p['Ldrain']-100}")
         s.append(f"Cth{tag} th{tag} vbase {p['Cth']}")
         s.append(f".ic v(th{tag})={p['vbase']}")
-        s.append(f"Ctap{tag} yes{tag} x{tag} {p['Ctap']}")
-        s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
-        s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
+        if p["Ctap"] > 0:
+            s.append(f"Ctap{tag} yes{tag} x{tag} {p['Ctap']}")
+            s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
+            s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
         n = p["load"]
         s.append(f"Xld{tag} out{tag} out{tag} o2{tag} 0 nmos W={0.42*n:.4g} L=1")
         s.append(f"Xls{tag} o2{tag} vdd c2{tag} 0 nmos W={0.42*n:.4g} L={p['Lsw']}")

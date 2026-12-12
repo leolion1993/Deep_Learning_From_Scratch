@@ -131,10 +131,21 @@ Printout: `results/hold_output.txt`.
 |---|---|
 | Input ON 12 µs then OFF, 1 line | **the core empties: 606 mV → 3 mV**, one fire, lasting 31-33 µs |
 | Where the charge goes (1 / 10 / 100 next lines) | next neurons 0.04 / 0.26 / 0.77 pC, ground 3.07 / 2.83 / 2.31 pC. Most goes to ground: at ≤ 0.6 V the core barely gets past the next lines' diodes, and the drain has no diode |
-| Threshold step per fire | +27 mV (60 fF tap) |
+| Threshold step per fire | +27 mV net (60 fF tap). Without the tap the fire alone moves the threshold −25 mV, see th_kick_test.py |
 | 30 neurons with real mismatch | all fired; 22 emptied (to 0.6-12 mV, fire lasting 24-42 µs); **8 of 30 stayed stuck on**: their comparator offset means "core above ground" never reads false |
 | Input stays ON (1 / 10 / 100 lines) | **never turns off**: the inputs refill the core faster than the drain empties it. The core sits at 353 / 779 / 986 mV while firing |
 
 Needed for reliable emptying (**additions, not built**, for leo to decide):
 (a) a small "empty" level a little above ground (e.g. ~30 mV) for the hold to compare with, instead of ground itself (fixes the 8 stuck neurons);
 (b) for inputs that stay on: a drain stronger than the inputs, or inputs cut off while firing.
+
+### Threshold wire through one fire, tap disconnected (`continuous/th_kick_test.py`, measurement only)
+
+| | fire starts | during | fire ends | NET per fire |
+|---|---|---|---|---|
+| real circuit | −0.1 mV | 0.0 | −25.1 mV | **−25.2 mV** |
+| ideal comparator (only the 2 hold switches act) | −0.3 mV | −2.6 mV (leak through the off hold switch) | −5.7 mV | −8.6 mV |
+| difference = the real comparator's share | +0.2 | +2.6 | −19.4 | −16.6 mV |
+
+It does not cancel out: each fire lowers the threshold about 25 mV, mostly when the fire ends
+and the comparator's input is switched back from ground onto the threshold wire.
