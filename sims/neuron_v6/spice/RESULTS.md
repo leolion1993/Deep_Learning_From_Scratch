@@ -226,3 +226,19 @@ Measured behaviour of this circuit at 1.8 V (not added, not fixed):
   at 800 / 650 / 0 per s at the end, 10-of-10 adapts 0% / 2% / 15%.
 - Near threshold, /REQ sits one transistor-drop below 1.8 V, so the adaptation keeps charging
   a little between spikes. That is what holds a weak input silent once adapted.
+
+# Capacitor switch cell, as specified (`cell/`, 2026-12-12 ~18:00)
+Each line's fixed resistance replaced by: line nFET (gate = memory cap 100 fF), feed gate (between a
+shared current-limited feed and the cap, gate = the same cap), growth drip (input line -> cap, opened
+by the neuron's spike). Parts tested one at a time before building 100 of them.
+
+| Test | Result |
+|---|---|
+| Line nFET (gate 1.8 V), active line, n1 at 1.0 V | 35 nA (L 10 µm), 19 nA (L 20), 9.7 nA (L 40); matching 0.9 nA needs L ≈ 400 µm |
+| Same, n1 at 1.25 V | ~0.02 nA: the line shuts itself off once n1 passes ~1.1 V |
+| Quiet ON line (sender 0 V), n1 at 1.0 V | pulls out 5,550 nA (L 10): 150× more than an active line gives (resistors: equal) |
+| Feed gate nFET (gate = own cap), 2 caps full + 2 empty, 10 s | no latch: full caps sit near the feed voltage (1.52-1.72 V), empty caps creep up 0 → 0.52 V |
+| Feed gate pFET | no latch: empty caps fill (0 → 1.58 V in 0.2 s) |
+| Feed budget | an ON switch draws no current (its load is a transistor gate), so a weaker feed lowers ALL full caps together (1.79 → 1.52 V); none drops off |
+| Drip pFET, gate /REQ, L 4 µm | active + spike: full in 1 spike; active, no spike: 0.08 V/20 ms (junction leak); /REQ idling near threshold (1.26 V): fills in 20 ms with no spike; quiet + spike: full cap drained to ~1.1 V |
+| Drip nFET, gate VR (refractory node) | active + spike: stalls at 0.29 V (can't get above VR − threshold); quiet + spike: full cap emptied in 1 spike |
