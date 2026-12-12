@@ -31,7 +31,7 @@ NPT = 100
 
 def default_settings():
     return dict(
-        tiles=(899, 100), patch=10, labels=10,
+        tiles=(99,), patch=10, labels=10, ans_tiles=10, ans_cover=True,   # SPEC_V5: 99 feature, 10 answer (+10 no-go); tiles=(a, b) = old pyramid
         mid_from=9,                 # bottom tiles wired into each middle tile
         k_win=(10, 10, 10),         # winners per tile: bottom, middle, answer
         steps=4, leak=0.95, grace=2,
@@ -41,7 +41,10 @@ def default_settings():
         th=(4.0, 2.0, 2.0),         # base threshold (switch packets) per layer
         th_plus=0.3, th_keep=0.8,
         drain_unit=(0.1, 0.05, 0.05), m_init=13, m_cap=100, burst=20, p_bal_up=0.3,
-        teach=True,
+        teach=False,                # teacher line (NOT in spec; off by default)
+        nogo_drain=True,            # spec: each answer neuron has its own no-go drain neuron (same 100 inputs)
+        th_ng=4.0, p_ng=0.3, ng_step=1,        # no-go threshold; no-go coin floor (boosted x1.5 after a wrong answer)
+        flip_wrong=False, ans_on_error=False,   # old experiments (not in spec), off
         route=True, route_every=2000, p_move=0.3, idle_use=0.05,
         batch=16, seed=0,
     )
@@ -54,8 +57,9 @@ class StackD6:
         self.rng = rng = np.random.default_rng(s["seed"])
         np.random.seed(s["seed"])
         P = s["patch"]
-        nb, nm = s["tiles"]
-        self.nt = [nb, nm, 1]
+        nb, nm = (tuple(s["tiles"]) + (0,))[:2]
+        self.flat = nm == 0                     # flat: features feed the answer tile directly
+        self.nt = [nb, nm, s["ans_tiles"]]
         # bottom: shared patch per tile; W[t, source, neuron]
         self.corner = rng.integers(0, 28 - P + 1, (nb, 2))
         self.src0 = np.stack([self._patch(c) for c in self.corner])          # (nb, 100)
@@ -69,9 +73,30 @@ class StackD6:
             for j in range(NPT):
                 self.src1[t, j] = rng.choice(pool, NPT, replace=False)
         self.W1 = rng.random((nm, NPT, NPT)) < s["on_share"]
-        # answer: neuron j hears middle tile j
-        self.src2 = (np.arange(NPT)[:, None] * NPT + np.arange(NPT)[None, :])[None]   # (1, 100, 100)
-        self.W2 = rng.random((1, NPT, NPT)) < s["on_share"]
+        if self.flat:
+            # answer: each answer neuron hears one random neuron from each of 100 random feature tiles
+            na = s["ans_tiles"]
+            self.src2 = np.zeros((na, NPT, NPT), np.int64)
+            if s["ans_cover"]:
+                # leo's widen: each digit's answer neurons together hear every feature output once
+                for c in range(s["labels"]):
+                    who = [(a, j) for a in range(na) for j in range(NPT) if j % s["labels"] == c]
+                    outs = rng.permutation(nb * NPT)
+                    need = len(who) * NPT
+                    outs = np.concatenate([outs, rng.choice(nb * NPT, max(0, need - len(outs)), replace=False)])
+                    for i, (a, j) in enumerate(who):
+                        self.src2[a, j] = outs[i * NPT:(i + 1) * NPT]
+            else:
+                for a in range(na):
+                    for j in range(NPT):
+                        tiles = rng.choice(nb, NPT, replace=nb < NPT)
+                        self.src2[a, j] = tiles * NPT + rng.integers(0, NPT, NPT)
+        else:
+            # answer: neuron j hears middle tile j
+            self.src2 = (np.arange(NPT)[:, None] * NPT + np.arange(NPT)[None, :])[None]   # (1, 100, 100)
+        self.W2 = rng.random(self.src2.shape) < s["on_share"]
+        self.NGW = np.zeros(self.src2.shape, bool)              # no-go drain switches start off (stage 3: ng_init 0)
+        self.flips_ng = 0
         self.label = np.arange(NPT) % s["labels"]
         self.m = [np.full((n, NPT), s["m_init"], np.int16) for n in self.nt]
         self.theta = [np.zeros((n, NPT), np.float32) for n in self.nt]
@@ -116,12 +141,15 @@ class StackD6:
                 th = th + np.where(self.alive0, 0, np.inf)[:, None]
             th = np.broadcast_to(th, (n,) + th.shape).copy()
             if q == 3:
-                th[self.label[None, None, :] != y[:, None, None]] = np.inf      # teacher drains wrong digits
+                th[np.broadcast_to(self.label[None, None, :] != y[:, None, None], th.shape)] = np.inf      # teacher drains wrong digits
             st.append(dict(th=th.astype(np.float32), dr=self.m[li].astype(np.float32) * s["drain_unit"][li],
                            v=np.zeros((n, self.nt[li], NPT), np.float32),
                            first=np.full((n, self.nt[li], NPT), -1, np.int16),
                            count=np.zeros((n, self.nt[li]), np.int16),
                            done=np.zeros((n, self.nt[li]), bool)))
+            if li == 2:
+                st[-1]["vng"] = np.zeros((n, self.nt[2], NPT), np.float32)
+                st[-1]["veto"] = np.zeros((n, self.nt[2], NPT), bool)
         W0 = self.W0.astype(np.float32)
         for t in range(T):
             spikes = None
@@ -132,8 +160,19 @@ class StackD6:
                     X = (t_in == t).astype(np.float32)[:, self.src0]              # (n, nb, 100)
                     I = np.einsum("nts,tsk->ntk", X, W0)
                 else:
+                    if li == 1 and self.flat:
+                        continue
                     src, W = (self.src1, self.W1) if li == 1 else (self.src2, self.W2)
-                    I = (spikes[li - 1][:, src] & W[None]).sum(-1).astype(np.float32)
+                    Xs = spikes[self._below(li)][:, src]
+                    I = (Xs & W[None]).sum(-1).astype(np.float32)
+                    if li == 2 and s["nogo_drain"]:
+                        # no-go drain neuron (one per answer neuron): fires at its threshold and
+                        # drains its answer neuron for the rest of the picture
+                        d["vng"] = s["leak"] * d["vng"] + (Xs & self.NGW[None]).sum(-1)
+                        ng = d["vng"] >= s["th_ng"]
+                        d["vng"][ng] = 0.0
+                        d["veto"] |= ng
+                        I -= d["veto"] * 1e5
                 if t == 0:
                     I -= d["dr"][None]
                 I -= d["done"][:, :, None] * d["dr"][None] * s["burst"]
@@ -145,21 +184,27 @@ class StackD6:
                 d["done"] |= d["count"] >= s["k_win"][li]
                 if q < 2:
                     spikes = (spikes or []) + [spk.reshape(n, -1)]
-        fa = st[2]["first"][:, 0]                                                  # free answer run
+        fa = st[2]["first"].reshape(n, -1)                                         # free answer run
         votes = np.zeros((n, s["labels"]))
         for c in range(s["labels"]):
-            sel = fa[:, self.label == c]
+            sel = fa[:, np.tile(self.label, self.nt[2]) == c]
             votes[:, c] = (sel >= 0).sum(1) + 1e-3 * np.where(sel >= 0, T - sel, 0).sum(1)
         votes += 1e-6 * np.random.random(votes.shape)
         firsts = [st[0]["first"], st[1]["first"], st[3]["first"] if teach else st[2]["first"]]
-        return dict(t_in=t_in, first=firsts, answer=votes.argmax(1), voted=(fa >= 0).sum(1))
+        return dict(t_in=t_in, first=firsts, free=st[2]["first"], answer=votes.argmax(1), voted=(fa >= 0).sum(1),
+                    vetoed=st[2]["veto"].sum((1, 2)))
+
+    def _below(self, li):
+        return 0 if (li == 2 and self.flat) else li - 1
 
     # -- learning --------------------------------------------------------------------
 
-    def _rule1(self, li, b, t, j, tf, tsrc):
+    def _rule1(self, li, b, t, j, tf, tsrc, reverse=False):
         s, rng = self.s, self.rng
         W = [self.W0, self.W1, self.W2][li]
         before = (tsrc <= tf[:, None] + s["grace"]) & (tsrc < s["steps"])
+        if reverse:                       # no-go: inputs that came before turn OFF, others turn on
+            before = ~before
         old = W[t, :, j] if li == 0 else W[t, j, :]
         on = before & ~old
         off = ~before & old
@@ -179,10 +224,10 @@ class StackD6:
         r = self.run(x, y)
         right = r["answer"] == y
         self.run_correct.extend(right.astype(float).tolist())
-        layers = [0, 1, 2] if feat else [2]
+        layers = ([0, 2] if self.flat else [0, 1, 2]) if feat else [2]
         for li in layers:
             f = r["first"][li]
-            fired = f >= 0
+            fired = (r["free"] if li == 2 else f) >= 0     # answer balance from the real (free) run
             k = s["k_win"][li]
             up = (rng.random(fired.shape) < s["p_bal_up"]) & fired
             pdn = s["p_bal_up"] * (k / NPT) / (1 - k / NPT)
@@ -192,8 +237,17 @@ class StackD6:
             if li == 0:
                 self.won0 += fired.sum(0)
                 self.age0 += n
-            b, t, j = np.nonzero(fired)
-            boost = np.where(right[b], s["boost"], 1.0) if li < 2 else s["boost"]
+            b, t, j = np.nonzero(f >= 0)
+            if li == 2 and s["ans_on_error"]:
+                # answer neurons learn only from pictures the free run got wrong
+                sel = ~right[b]
+                b, t, j = b[sel], t[sel], j[sel]
+            if li < 2:
+                boost = np.where(right[b], s["boost"], 1.0)
+            elif s["teach"]:
+                boost = s["boost"]
+            else:
+                boost = np.where(self.label[j] == y[b], s["boost"], 1.0)   # push coin boosted when its digit is right
             keep = rng.random(len(b)) < s["p_feat"] * boost
             b, t, j = b[keep], t[keep], j[keep]
             if not len(b):
@@ -201,16 +255,57 @@ class StackD6:
             if li == 0:
                 tsrc = r["t_in"][b[:, None], self.src0[t]]
             else:
-                below = r["first"][li - 1].reshape(n, -1)
+                below = r["first"][self._below(li)].reshape(n, -1)
                 src = self.src1 if li == 1 else self.src2
                 tsrc = below[b[:, None], src[t, j]]
                 tsrc = np.where(tsrc < 0, s["steps"], tsrc)
             self._rule1(li, b, t, j, f[b, t, j], tsrc)
+        if s["flip_wrong"]:
+            # no-go [core spec, now inside the answer neurons]: answer neurons that won the
+            # free run with the WRONG digit learn rule 1 reversed
+            f = r["free"]
+            b, t, j = np.nonzero((f >= 0) & (self.label[None, None, :] != y[:, None, None]))
+            keep = rng.random(len(b)) < s["p_feat"] * s["boost"]
+            b, t, j = b[keep], t[keep], j[keep]
+            if len(b):
+                below = r["first"][self._below(2)].reshape(n, -1)
+                tsrc = below[b[:, None], self.src2[t, j]]
+                self._rule1(2, b, t, j, f[b, t, j], np.where(tsrc < 0, s["steps"], tsrc), reverse=True)
+        if s["nogo_drain"]:
+            self._learn_nogo(r, y, n)
         self.seen += n
         if feat and s["route"] and self.seen >= self.next_route:
             self.next_route += s["route_every"]
             self._route()
         return r
+
+    def _learn_nogo(self, r, y, n):
+        """Stage 3 no-go rule: for every answering neuron that fired, the inputs that came before
+        it ("helped") get a no-go switch ON after a wrong answer (coin boosted) and OFF after a
+        right one (floor coin). One coin per neuron."""
+        s, rng = self.s, self.rng
+        f = r["free"]
+        # as in stage 3, the answer LINE that gave the chip's answer learns: here, the
+        # answer neurons of the answered digit that fired; dopamine = chip right/wrong
+        b, t, j = np.nonzero((f >= 0) & (self.label[None, None, :] == r["answer"][:, None, None]))
+        if not len(b):
+            return
+        wrong = r["answer"][b] != y[b]
+        keep = rng.random(len(b)) < s["p_ng"] * np.where(wrong, s["boost"], 1.0)
+        b, t, j, wrong = b[keep], t[keep], j[keep], wrong[keep]
+        if not len(b):
+            return
+        below = r["first"][self._below(2)].reshape(n, -1)
+        tsrc = below[b[:, None], self.src2[t, j]]
+        helped = (tsrc >= 0) & (tsrc <= f[b, t, j][:, None] + s["grace"])
+        old = self.NGW[t, j, :]
+        # at most ng_step switches move per event (stage 3 moved 1 unit of 26 per synapse per event)
+        cand = np.where(wrong[:, None], helped & ~old, helped & old)
+        rk = np.argsort(np.argsort(np.where(cand, rng.random(cand.shape), 2.0), 1), 1)
+        flip = cand & (rk < s["ng_step"])
+        new = old ^ flip
+        self.flips_ng += int((new != old).sum())
+        self.NGW[t, j, :] = new
 
     def _route(self):
         s, rng = self.s, self.rng
