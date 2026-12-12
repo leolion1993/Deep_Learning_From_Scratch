@@ -127,7 +127,7 @@ class StackD2(sd.StackD):
                     if len(L) > s["near_top"]:
                         L = L[np.argsort(-pk[L])[:s["near_top"]]]
                     self.nm_count[L] += 1
-                    helped = (r["t_in"][b] <= first[J].min() + s["grace"]).astype(np.float32)
+                    helped = ((r["t_in"][b] <= first[J].min() + s["grace"]) & (r["t_in"][b] < s["steps"])).astype(np.float32)
                     self.nm_in[:, L] += helped[:, None]
             if out:
                 Jo = np.nonzero(r["first_o"][b] >= 0)[0]
@@ -160,7 +160,7 @@ class StackD2(sd.StackD):
         """Rule 1 for the neurons J that fired, with the coin scaled by dopamine,
         then switches turned off to keep each neuron on its budget."""
         s, rng = self.s, self.rng
-        before = ti[:, None] <= tf[None, :] + s["grace"]
+        before = (ti[:, None] <= tf[None, :] + s["grace"]) & (ti[:, None] < s["steps"])   # black = always after
         old = self.k[:, J]
         cap = self.cap[:, J]
         mult = self._coin_mult(J)

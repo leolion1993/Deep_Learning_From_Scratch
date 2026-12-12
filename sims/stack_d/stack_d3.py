@@ -34,12 +34,15 @@ import stack_d as sd
 def default_settings():
     return dict(
         n_feat=400, groups=4, k_win=1,   # 4 groups x 1 winner = 4 winners per picture
-        steps=4, leak=0.95, units=26, init_max=13,
+        steps=4, leak=0.95, units=26,
+        init_max=6,                      # start: 0..6 switches on per synapse, so each neuron's
+                                         # budget is about 3 x 784 = 2,350 on-switches
         th0=300.0,                       # feature threshold (packets)
         th_plus=20.0,                    # short-term threshold: rise per spike...
         th_keep=0.8,                     # ...and share kept after each picture (leaks over a few pictures)
         grace=2,                         # wider "before" window
-        budget=False,                    # NOT in the spec: stage 1's switch budget (for comparison)
+        budget=True,                     # rule 1 "one on, one off": each switch turned on is matched by one
+                                         # turned off among the neuron's "after" synapses (leo, 2026-12-12)
         p_feat=0.3,                      # rule 1 coin, floor
         boost=1.5,                       # coin x this after the right kind of answer
         # --- drain groups with learned balance ---
@@ -215,14 +218,15 @@ class StackD3:
             # ---- rule 1 in the feature layer (coin: floor, boosted after a right answer) ----
             if feat and len(J):
                 p = s["p_feat"] * (s["boost"] if right else 1.0)
-                before = ti[:, None] <= first[J][None, :] + s["grace"]
+                # black pixels spike at the end-of-picture reset: always "after"
+                before = (ti[:, None] <= first[J][None, :] + s["grace"]) & (ti[:, None] < s["steps"])
                 old = self.k[:, J]
                 cap = self.cap[:, J]
                 coin = rng.random(before.shape, dtype=np.float32) < p
                 on = before & coin & (old < cap) & (cap > 0)
                 if s["budget"]:
-                    # NOT in the spec (flagged): stage 1's switch budget, turn off
-                    # exactly as many as were turned on, among the "after" inputs
+                    # "one on, one off": turn off exactly as many as were turned
+                    # on, picked at random among the "after" inputs
                     off = np.zeros_like(on)
                     for jj in range(len(J)):
                         cand = np.nonzero(~before[:, jj] & (old[:, jj] > 0))[0]

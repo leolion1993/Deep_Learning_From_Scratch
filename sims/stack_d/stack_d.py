@@ -304,7 +304,7 @@ class StackD:
                 if len(J):
                     tf = r["first"][b, J][None, :]              # their spike steps
                     ti = r["t_in"][b][:, None]                  # input spike steps
-                    before = ti <= tf + s["grace"]
+                    before = (ti <= tf + s["grace"]) & (ti < s["steps"])   # black pixels = always after
                     if s["learn_window"] is not None:
                         up = before & (ti > tf - s["learn_window"])
                     else:

@@ -31,6 +31,8 @@ chances are shared (one "chance" wire for a group of synapses).
 ## Learning
 - **Rule 1 (switch timing)**: when a neuron fires, inputs that spiked before it (with the wider "before" window
   from stage 2) → switch on; inputs that spiked after → switch off. Coin flip on each.
+- **One on, one off** (part of rule 1, added 2026-12-12): every switch turned on is matched by one turned off among
+  that neuron's unhelpful ("after") synapses, so each neuron's total of on-switches stays constant (like synaptic scaling).
 - **Coin with a floor** (dopamine): push synapses' coin is **boosted after a correct answer**; no-go drain synapses'
   coin is **boosted after a wrong answer**; otherwise everything learns at the floor chance (features always learn,
   even without a label).
