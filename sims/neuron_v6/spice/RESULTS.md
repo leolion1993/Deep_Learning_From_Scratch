@@ -187,3 +187,42 @@ drain 2.4 MΩ, 10 next-neuron lines (switch on), supply 1.8 V, senders 0 / 1.8 V
 | Q2 10 / 100 lines active | **stuck**: one spike that never ends; gap stays ~10 mV | **stuck**, same |
 | Q3 10 on, 1 / 3 active | core holds at 165 / 495 mV (quiet ON lines pull it down), no spikes | same |
 | Q3 10 on, 5 / 10 active | 6 / 1 spikes (10 active: stuck) | 2 / 1 spikes (10 active: stuck) |
+
+# Indiveri's adaptive neuron + leo's switch inputs (`indiveri/`, 2026-12-12 ~17:30)
+
+Circuit: the published DPI adaptive integrate-and-fire neuron (Chicca, Stefanini, Bartolozzi &
+Indiveri 2014, Proc. IEEE, Fig. 2), copied wire by wire (every wire checked against the paper's
+figure file). Picture: `results/neuron_schematic_indiveri.png`. Code: `indiveri/indiveri.py`,
+test `indiveri/test.py`, numbers `results/indiveri_output.txt`. Check of the published form with
+an ideal 1 nA input current: `indiveri/proto.py`.
+
+Changes from the paper (all flagged):
+1. Input: the paper's input current source is replaced by leo's 100 lines (sender 0 V quiet /
+   1.8 V active -> switch resistance -> input node n1). No diode.
+2. Supply 1.8 V (the paper's chip ran at 3.3 V), so every bias voltage is chosen fresh (below).
+3. No address bus: the neuron acknowledges its own spike (/ACK wired to /REQ).
+
+Values chosen (not from leo or the paper): Cmem 500 fF, C_P 500 fF, C_R 100 fF; Vthr 0.50 V,
+Vlk 0.20 V, Vahp 1.30 V, Vthrahp 0.25 V, Vlkahp 0.15 V, Vref 0.35 V; all transistors W 1 × L 1 µm
+(sky130 1.8 V); switch ON 1 GΩ, OFF 100 GΩ, 10% spread (1 GΩ ≈ 0.9 nA per active line).
+
+Test: senders active 0-100 ms, quiet 100-300 ms, active again 300-350 ms.
+
+| Question | Result |
+|---|---|
+| Q1 adaptation recovers after firing stops? | **Yes.** Adaptation voltage 0.30 V at stop → 0.11 V after 50 ms → 0.00 V by 200 ms. On restart the first gaps between spikes are exactly the fresh ones (0.32 ms). |
+| Q2 10 lines active (10 ON) | fires 3,000/s at the start → 2,550/s at the end (adapts 15%), stops the moment input stops. Not stuck. |
+| Q2 100 lines active (100 ON) | 7,700/s → 7,450/s (adapts 3%), stops when input stops. Not stuck. |
+| Q3 quiet closed lines as the leak | **Works, strongly.** With 10 ON: 1, 3, 5 active = no spikes (n1 held at 0.17 / 0.50 / 0.83 V); 7 active = 19 spikes then silent. With 100 ON: 10 or 50 active = no spikes. The neuron needs about 2/3 of its ON lines active. |
+| 1 ON, 1 active (99 OFF) | no spikes: 99 OFF lines at 100 GΩ leak as much as the one ON line. With OFF at 1 TΩ (1000× ratio): fires (27 spikes, then silent). |
+| 30 mismatched neurons, 10 active | all fire; start 3,033/s (2,500-3,400), end 2,563/s (1,900-3,150); all stop when input stops; all recover fully. |
+| 30 mismatched neurons, 100 active | all fire; 7,747/s → 7,537/s; all stop (one fired a single last spike at the stop); all recover fully. |
+| Current | 10 active: 5.9 nA from the senders + 0.3 nA supply. 100 active: 45 nA + 0.7 nA. Idle: ~0. |
+
+Measured behaviour of this circuit at 1.8 V (not added, not fixed):
+- Adaptation here is a fixed current taken off the membrane (max ~1 nA at these biases). So it
+  slows weak inputs a lot (7 of 10 active: 19 spikes, then silent while the input stays on) and
+  strong inputs only a little. Bias sweep (Vthrahp 0.15 / 0.20 / 0.25 V): 7-of-10 keeps firing
+  at 800 / 650 / 0 per s at the end, 10-of-10 adapts 0% / 2% / 15%.
+- Near threshold, /REQ sits one transistor-drop below 1.8 V, so the adaptation keeps charging
+  a little between spikes. That is what holds a weak input silent once adapted.

@@ -22,6 +22,10 @@ Circuit picture: `results/neuron_schematic.png`. Numbers: `RESULTS.md`.
 | `line1_test.py` | leo's idea 3: a 1-transistor input line |
 | `rline_test.py` | leo's idea 4: 1 switch + series resistor input line |
 | `draw_schematic.py` | draws `results/neuron_schematic.png` |
+| `indiveri/indiveri.py` | Indiveri's published DPI adaptive neuron (Chicca 2014 Fig. 2) with leo's 100 switch lines as input |
+| `indiveri/test.py` | Q1-Q3 + 30 mismatched neurons for it (`results/indiveri_output.txt`) |
+| `indiveri/proto.py` | the same neuron fed by an ideal current, as published |
+| `draw_schematic_indiveri.py` | draws `results/neuron_schematic_indiveri.png` |
 
 ## Reused from `sims/spice` (PR 3)
 This folder reuses the tool setup (sky130 sparse clone, `.spiceinit`, gmin 1e-18) and
