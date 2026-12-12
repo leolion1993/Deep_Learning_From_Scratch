@@ -89,3 +89,29 @@ R = 112 MΩ gives 14.7 mV (0.9 line-charges) per full 1.8 V, 100 ns spike.
 So it is simple and gives proportional inputs. But the core can only charge up to roughly the
 input voltage, every ON line leaks the core back into the wire when the input is low, and
 the resistor is about 1000x bigger than the whole 4-transistor line.
+
+# Continuous version (leo, 2026-12-12 afternoon): `continuous/`
+
+Built only from leo's continuous design: no clock, an always-on comparator, input line =
+diode + long-thin switch (0.42 × 100 µm), a 4.5 pF core with natural leak only, a core
+dump onto the output wire as the fire, and a threshold cap on the base voltage stepped by
+the output tap. Values leo hasn't set yet: base 0.3 V, threshold cap 1 pF, tap 23 fF.
+The output wire's test load is 1 or 100 next-neuron input lines. Printout:
+`results/continuous_output.txt`.
+
+| Test | Result |
+|---|---|
+| Fill vs input strength (1 line) | start rate 10 / 45 / 78 / 102 / 114 mV/µs for 0.6 / 0.9 / 1.2 / 1.5 / 1.8 V. Not proportional: nothing passes below ~0.5 V (diode drop) |
+| Slow-down as the core fills (1.8 V input) | 121 mV/µs at 0, 81 at 200 mV, 49 at 400, 25 at 600, 9 at 800; the ceiling is ~950 mV |
+| Line-to-line spread | 0.1% (transistor mismatch only, 30 lines) |
+| Neuron-to-neuron firing point | fires at 309 mV average for a 300 mV base, spread 7 mV (comparator offset) |
+| Natural leak, core | −0.16 mV in 2 ms at 250 mV: time constant about 3 s, roughly 300,000× slower than the fill |
+| Natural leak, threshold | −0.12 mV of 100 mV in 2 ms: it takes seconds to get back to base |
+| **Firing** | **the core never empties.** When it crosses threshold, the dump connects it to the output wire, but that wire can only pass charge as fast as the next neurons' input strips take it. The core keeps rising (fan-out 1: up to 0.86-1.12 V while "firing") or hovers above threshold while passing its extra charge through (fan-out 100, 1 line on: 303-435 mV, 9 fire starts in 60 µs) |
+
+What it would take for the core to really empty (each one is an addition, **not built**, for leo to decide):
+(a) a path from the core to ground during the fire, or (b) the fire staying on until the core
+is empty instead of stopping at the threshold (comparator hysteresis or a hold).
+
+Area (estimate): line ≈ 42 µm² of strip + diode ≈ 50 µm² with spacing, × 100 = ~5,000 µm².
+At ~2 fF/µm² (estimate for MIM caps), the 4.5 pF core is ~2,250 µm² and the 1 pF threshold cap is ~500 µm². Caps can sit above the transistors.
