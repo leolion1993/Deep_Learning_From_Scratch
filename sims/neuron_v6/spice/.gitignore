@@ -1,0 +1,6 @@
+pdk/
+results/netlists/
+__pycache__/
+results/*.npz
+results/*.npy
+__pycache__/

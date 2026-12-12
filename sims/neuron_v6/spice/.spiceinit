@@ -1,0 +1,6 @@
+* ngspice reads this file first. These 3 settings let it read the
+* SkyWater 130 nm transistor models correctly.
+set ngbehavior=hsa
+set ng_nomodcheck
+set skywaterpdk
+set num_threads=1

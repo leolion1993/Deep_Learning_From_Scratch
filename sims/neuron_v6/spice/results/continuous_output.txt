@@ -1,0 +1,26 @@
+Design: core 4.5 pF, switch strip 0.42 x 100 um, diode 0.42 x 1 um, threshold cap 1 pF on base 0.3 V, tap 23 fF
+
+A) ONE line on, steady input, no firing. Core voltage (mV) over time:
+   input    rate at start   after 11 us   after 60 us (ceiling)
+   0.6 V       9.6 mV/us         65           135
+   0.9 V      44.5 mV/us        239           371
+   1.2 V      77.5 mV/us        408           611
+   1.5 V     101.5 mV/us        537           832
+   1.8 V     114.2 mV/us        602           946
+   1.8 V input: fill speed when the core is at 0 mV: 121 mV/us, 200 mV: 81 mV/us, 400 mV: 49 mV/us, 600 mV: 25 mV/us, 800 mV: 9 mV/us
+
+B) line-to-line spread (30 lines, real mismatch, 1.8 V input): charge in first 2 us 198 mV, spread 0.1%
+
+C) Firing: steady 1.8 V inputs, base 0.3 V, 60 us. Output wire feeds 1 or 100 next neurons.
+   lines on  fan-out  fire starts  core range while firing   threshold at end   charge sent out
+       1        1        20        308-  858 mV               416 mV          1.28 pC
+      10        1         1        323- 1044 mV               340 mV          2.06 pC
+     100        1         1        341- 1121 mV               340 mV          2.33 pC
+       1      100         9        303-  435 mV               356 mV         10.55 pC
+      10      100         2        317-  654 mV               343 mV         65.34 pC
+     100      100         1        339-  938 mV               340 mV        160.07 pC
+
+D) natural leak, core (held 250 mV, below threshold): changed -0.163 mV in 2 ms at 27 C
+D) natural leak, threshold extra (100 mV above base): changed -0.117 mV in 2 ms at 27 C
+
+E) neuron-to-neuron: core voltage at first fire (base 300 mV), 30 neurons: 308.8 mV average, spread 7.0 mV

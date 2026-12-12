@@ -1,0 +1,29 @@
+1a  charge per line (switch ON + signal), 100 lines with real mismatch:
+    average 16.25 mV on the 100 fF core  (= 1.63 fC)
+    spread line to line: 0.49 mV = 3.0% of a line  (min 15.04, max 17.62)
+1b  line with switch OFF + signal:
+    core moves 204 uV on average = 1.26% of a line
+1c  many lines in one tick (no mismatch):
+      1 lines -> core    16.2 mV =   0.99 line-charges  (ideal 1)
+      2 lines -> core    32.1 mV =   1.98 line-charges  (ideal 2)
+      5 lines -> core    79.9 mV =   4.92 line-charges  (ideal 5)
+     10 lines -> core   159.1 mV =   9.79 line-charges  (ideal 10)
+     20 lines -> core   315.2 mV =  19.39 line-charges  (ideal 20)
+     40 lines -> core   617.5 mV =  37.99 line-charges  (ideal 40)
+     60 lines -> core   842.0 mV =  51.80 line-charges  (ideal 60)
+     80 lines -> core   992.2 mV =  61.05 line-charges  (ideal 80)
+    100 lines -> core  1109.7 mV =  68.28 line-charges  (ideal 100)
+1d  core leak, kept per tick (Python uses 0.9):
+    bucket     start   17.3 mV: kept per tick 0.951 0.954 0.956 0.958 0.960 0.935 0.965
+    bucket     start   65.3 mV: kept per tick 0.920 0.921 0.922 0.923 0.925 0.920 0.927
+    bucket     start  160.6 mV: kept per tick 0.915 0.915 0.915 0.916 0.916 0.917 0.917
+    transistor start   15.0 mV: kept per tick 0.698 0.693 0.693 0.698 0.708 0.725 0.747
+    transistor start   61.1 mV: kept per tick 0.808 0.783 0.758 0.736 0.717 0.704 0.695
+    transistor start  155.9 mV: kept per tick 0.918 0.911 0.904 0.895 0.884 0.871 0.856
+1e  comparator offset, 40 comparators with real mismatch:
+    average +1.96 mV, spread 5.42 mV = 0.33 line-charges
+1f  noise (random, different every tick), in mV:
+    comparator's own noise (1 kHz-10 GHz):           1.16 mV
+    kT/C on 100 fF core (each reset / bucket step): 0.20 mV
+    kT/C on 100 fF threshold cap:                   0.20 mV
+    shot noise of one line's packet (12484 electrons): 0.145 mV

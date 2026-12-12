@@ -1,0 +1,37 @@
+Cfb/Ctap 4.5e-12 60e-15
+spikes 1
+ t= 33.56us dur=  2900ns core at fire   879 min after  256.7  threshold extra  31.1->348.0 mV
+next 3.79 pC, drain 1.25 pC
+Cfb/Ctap 2e-12 60e-15
+spikes 3
+ t= 24.52us dur=  1980ns core at fire   858 min after  334.6  threshold extra  29.7-> 99.2 mV
+ t= 53.85us dur=  2120ns core at fire   962 min after  441.9  threshold extra 133.5->207.8 mV
+ t=104.77us dur=  2315ns core at fire  1078 min after  562.9  threshold extra 250.0->329.0 mV
+next 7.07 pC, drain 2.75 pC
+Cfb/Ctap 2e-12 0
+spikes 4
+ t= 23.16us dur=  1975ns core at fire   847 min after  324.8  threshold extra  10.3-> 64.7 mV
+ t= 46.49us dur=  2140ns core at fire   902 min after  392.0  threshold extra  72.7->131.8 mV
+ t= 75.48us dur=  2345ns core at fire   976 min after  465.8  threshold extra 141.3->205.3 mV
+ t=116.32us dur=  2580ns core at fire  1050 min after  548.9  threshold extra 218.6->287.8 mV
+next 9.05 pC, drain 3.64 pC
+Cfb/Ctap 1e-12 0
+spikes 9
+ t= 19.76us dur=  1185ns core at fire   835 min after  496.7  threshold extra   9.8-> 14.2 mV
+ t= 32.45us dur=  1265ns core at fire   845 min after  505.3  threshold extra  19.2-> 24.1 mV
+ t= 45.55us dur=  1350ns core at fire   856 min after  517.2  threshold extra  29.2-> 34.6 mV
+ t= 59.10us dur=  1445ns core at fire   864 min after  529.5  threshold extra  39.8-> 45.7 mV
+ t= 73.16us dur=  1540ns core at fire   875 min after  540.7  threshold extra  51.1-> 57.5 mV
+ t= 87.80us dur=  1645ns core at fire   887 min after  555.6  threshold extra  63.0-> 70.1 mV
+ t=103.10us dur=  1750ns core at fire   901 min after  568.7  threshold extra  75.7-> 83.4 mV
+ t=119.16us dur=  1855ns core at fire   916 min after  583.0  threshold extra  89.3-> 97.6 mV
+ t=136.10us dur=  1965ns core at fire   931 min after  597.0  threshold extra 103.7->112.7 mV
+next 11.03 pC, drain 5.51 pC
+Cfb/Ctap 1e-12 60e-15
+spikes 5
+ t= 20.92us dur=  1152ns core at fire   853 min after  512.1  threshold extra  29.2-> 62.7 mV
+ t= 37.58us dur=  1168ns core at fire   907 min after  563.6  threshold extra  83.8->118.1 mV
+ t= 58.00us dur=  1208ns core at fire   964 min after  622.8  threshold extra 140.7->175.7 mV
+ t= 85.05us dur=  1262ns core at fire  1024 min after  683.7  threshold extra 200.9->236.5 mV
+ t=128.25us dur=  1324ns core at fire  1094 min after  749.8  threshold extra 268.3->304.3 mV
+next 6.59 pC, drain 2.71 pC

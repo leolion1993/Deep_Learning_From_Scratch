@@ -1,0 +1,3 @@
+Ctap 1.0 fF: first step 2.71 mV, spread 0.18 mV (6.7%); when threshold is ~71 mV the step is 2.43 mV
+Ctap 2.3 fF: first step 14.66 mV, spread 0.29 mV (2.0%); when threshold is ~158 mV the step is 7.32 mV
+Ctap 4.0 fF: first step 29.41 mV, spread 0.40 mV (1.4%); when threshold is ~234 mV the step is 17.70 mV

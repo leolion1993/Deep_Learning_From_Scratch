@@ -1,0 +1,23 @@
+Resistor 112 Mohm: one full spike (1.8 V, 100 ns) adds 14.72 mV to an empty core
+1) spike height (want: proportional)
+   0.45 V spike ->   3.68 mV  ( 25.0% of full; ideal 25%)
+   0.90 V spike ->   7.36 mV  ( 50.0% of full; ideal 50%)
+   1.35 V spike ->  11.04 mV  ( 75.0% of full; ideal 75%)
+   1.80 V spike ->  14.72 mV  (100.0% of full; ideal 100%)
+2) core already holding charge, full spike (net over the whole tick, incl. back-flow)
+   core at    0 mV -> spike adds  14.72 mV (100.0%)
+   core at   50 mV -> spike adds  10.50 mV ( 71.4%)
+   core at  100 mV -> spike adds   6.29 mV ( 42.7%)
+   core at  200 mV -> spike adds  -2.15 mV (-14.6%)
+   core at  400 mV -> spike adds -19.05 mV (-129.4%)
+3) back-flow: input wire at 0 V for one tick (1 us), core starts charged
+   core   50 mV ->  45.78 mV after 1 tick: keeps 0.916  (lost 0.29 line-charges)
+   core  100 mV ->  91.56 mV after 1 tick: keeps 0.916  (lost 0.57 line-charges)
+   core  200 mV -> 183.12 mV after 1 tick: keeps 0.916  (lost 1.15 line-charges)
+   core  400 mV -> 366.22 mV after 1 tick: keeps 0.916  (lost 2.30 line-charges)
+4) switch mismatch only, 30 lines: spread 0.00% (resistor spread not modeled)
+5) continuous sensor input: wire held at 0.30 V, one line, no other leak
+   core after each tick (mV): 25 48 70 89 107 123 138 152 164 176
+   -> the core creeps up toward the sensor voltage and stops there; it never passes it
+Size: 112 Mohm = 56,000 squares of the 2000 ohm/sq poly = 19.6 mm of 0.35 um strip, roughly 20,580 um^2 with spacing
+   (4-transistor line: ~15-20 um^2)

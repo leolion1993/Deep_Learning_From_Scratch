@@ -1,0 +1,5 @@
+real circuit: fire 12.3-44.4 us
+   fire starts: -0.12 mV   during the fire: +0.01 mV   fire ends: -25.11 mV   NET per fire: -25.22 mV   (threshold 602.2 -> 577.0 mV)
+ideal comparator (hold switches only): fire 11.9-50.7 us
+   fire starts: -0.32 mV   during the fire: -2.56 mV   fire ends: -5.71 mV   NET per fire: -8.58 mV   (threshold 600.0 -> 591.4 mV)
+comparator's share (difference): start +0.20, during +2.57, end -19.40, net -16.64 mV

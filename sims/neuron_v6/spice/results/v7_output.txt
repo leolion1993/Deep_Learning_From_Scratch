@@ -1,0 +1,28 @@
+===== feedback cap 1.0 pF =====
+Q1 threshold gap (core minus hillock input), 1 line active 60 us then quiet:
+   gap before each spike (mV): 18, 50, 81, 111, 141, 171
+   after the input stops: 70 us 194 mV, 0.5 ms 192 mV, 1 ms 192 mV, 5 ms 190 mV
+Q2 lines active, steady 1.8 V, 300 us:
+     1 active: 8 spikes at 9, 15, 22, 30, 38, 48, 61, 79 us; every spike ends; gap 18 -> 232 mV; core at end 904 mV
+    10 active: 1 spikes at 2 us; LAST SPIKE NEVER ENDS (stuck from 2 us); gap 10 -> 10 mV; core at end 1572 mV
+   100 active: 1 spikes at 1 us; LAST SPIKE NEVER ENDS (stuck from 1 us); gap 4 -> 4 mV; core at end 1791 mV
+Q3 10 lines ON, only some active, 100 us:
+    1 of 10 active: core settles toward 165 mV (ideal 180), 0 spikes
+    3 of 10 active: core settles toward 495 mV (ideal 540), 0 spikes
+    5 of 10 active: core settles toward 1119 mV (ideal 900), 6 spikes, first at 2.7 us
+   10 of 10 active: core settles toward 1571 mV (ideal 1800), 1 spikes, first at 1.5 us
+
+===== feedback cap 4.5 pF =====
+Q1 threshold gap (core minus hillock input), 1 line active 60 us then quiet:
+   gap before each spike (mV): 19, 153
+   after the input stops: 70 us 277 mV, 0.5 ms 274 mV, 1 ms 272 mV, 5 ms 261 mV
+Q2 lines active, steady 1.8 V, 300 us:
+     1 active: 2 spikes at 13, 37 us; every spike ends; gap 19 -> 153 mV; core at end 904 mV
+    10 active: 1 spikes at 2 us; LAST SPIKE NEVER ENDS (stuck from 2 us); gap 12 -> 12 mV; core at end 1572 mV
+   100 active: 1 spikes at 1 us; LAST SPIKE NEVER ENDS (stuck from 1 us); gap 5 -> 5 mV; core at end 1791 mV
+Q3 10 lines ON, only some active, 100 us:
+    1 of 10 active: core settles toward 165 mV (ideal 180), 0 spikes
+    3 of 10 active: core settles toward 495 mV (ideal 540), 0 spikes
+    5 of 10 active: core settles toward 1620 mV (ideal 900), 2 spikes, first at 3.8 us
+   10 of 10 active: core settles toward 1571 mV (ideal 1800), 1 spikes, first at 1.9 us
+

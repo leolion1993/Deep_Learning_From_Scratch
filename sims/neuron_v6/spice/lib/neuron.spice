@@ -1,0 +1,169 @@
+* neuron.spice : the building blocks of ONE switch neuron (leo's 6 rules).
+*
+* HOW TO READ SPICE (short version)
+*   *  at the start of a line     a comment
+*   .subckt NAME pins ...         start of a reusable block;  .ends = end of it
+*   X... pins... NAME             use a block
+*   C1 a b 100f                   capacitor between wires a and b, 100 femtofarads
+*   Transistor pins are always:   drain  gate  source  body
+*   Units: f=1e-15 p=1e-12 n=1e-9 u=1e-6 m=1e-3 k=1e3 meg=1e6
+* Supply vdd = 1.8 V. All transistors are SkyWater 130 nm, 1.8 V types.
+*
+* REUSED from sims/spice (PR 3): the nmos/pmos wrappers with a random
+* threshold shift "dvt" (how transistor mismatch is modeled), the
+* current-steering idea for charge pumps, and the P-input comparator.
+
+* ---------------------------------------------------------------------------
+* nmos / pmos : a real sky130 transistor plus a tiny battery on its gate
+* (dvt) = its random threshold shift ("mismatch"). Python picks dvt.
+* ---------------------------------------------------------------------------
+.subckt nmos d g s b W=1 L=1 dvt=0
+Vos g gi {dvt}
+XM d gi s b sky130_fd_pr__nfet_01v8 W={W} L={L}
++ ad={W*0.29} as={W*0.29} pd={2*(W+0.29)} ps={2*(W+0.29)}
+.ends
+
+.subckt pmos d g s b W=1 L=1 dvt=0
+Vos gi g {dvt}
+XM d gi s b sky130_fd_pr__pfet_01v8 W={W} L={L}
++ ad={W*0.29} as={W*0.29} pd={2*(W+0.29)} ps={2*(W+0.29)}
+.ends
+
+* ---------------------------------------------------------------------------
+* line : ONE input line (rule 1 and rule 3).  4 transistors.
+*
+*   vdd --[SWITCH, gate sw_b]-- s --[CURRENT SOURCE, gate vbp]-- a
+*   a --[steer ON, gate sig_b]--> core      (while the line has a signal)
+*   a --[steer OFF, gate sig ]--> dump      (while it has none)
+*
+* sw_b LOW  = the line's on/off switch is ON  (the stored switch bit).
+* sig  HIGH = the line has a signal this tick (sig_b is its opposite).
+* Charge into the core only when BOTH: switch on AND signal (rule 3).
+* The current source always has somewhere to go (core or dump), so its
+* own wire "a" doesn't swing and add a kick ("current steering", PR 3).
+* Charge per line = current x pulse length (20 nA x 100 ns = 2 fC).
+* ---------------------------------------------------------------------------
+.subckt line core dump sig sig_b sw_b vbp vdd Wcs=2 Lcs=4 dcs=0
+Xsw s    sw_b  vdd vdd pmos W=1    L=0.15
+Xcs a    vbp   s   vdd pmos W={Wcs} L={Lcs} dvt={dcs}
+Xon core sig_b a   vdd pmos W=0.42 L=0.15
+Xof dump sig   a   vdd pmos W=0.42 L=0.15
+.ends
+
+* ---------------------------------------------------------------------------
+* bias : one shared reference current -> gate voltage vbp for all current
+* sources (a "current mirror"). Its own switch copy is always on so it
+* looks exactly like a line. Shared by many neurons on a real chip.
+* ---------------------------------------------------------------------------
+.subckt bias vbp vdd Wcs=2 Lcs=4 iref=20n
+Xsw s   0   vdd vdd pmos W=1 L=0.15
+Xd  vbp vbp s   vdd pmos W={Wcs} L={Lcs}
+Iref vbp 0 {iref}
+.ends
+
+* ---------------------------------------------------------------------------
+* comparator (rule 4) : REUSED from PR 3. 5-transistor amplifier with a
+* P-type input pair (works for inputs near 0 V) + 2 inverters for a clean
+* 0 / 1.8 V answer. yes = HIGH when inp (core) is above inn (threshold).
+* Tail current set by vbc (about 1 uA).
+* ---------------------------------------------------------------------------
+.subckt comparator inp inn yes vdd vss vbc d1=0 d2=0 d3=0 d4=0
+Xtail t   vbc vdd vdd pmos W=2   L=2
+XM1   x   inp t   vdd pmos W=4   L=1 dvt={d1}
+XM2   o   inn t   vdd pmos W=4   L=1 dvt={d2}
+XM3   x   x   vss vss nmos W=1   L=2 dvt={d3}
+XM4   o   x   vss vss nmos W=1   L=2 dvt={d4}
+Xi1p b o vdd vdd pmos W=0.84 L=0.15
+Xi1n b o vss vss nmos W=0.42 L=0.15
+Xi2p yes b vdd vdd pmos W=0.84 L=0.15
+Xi2n yes b vss vss nmos W=0.42 L=0.15
+.ends
+
+.subckt cbias vbc vdd ib=1u
+Xd vbc vbc vdd vdd pmos W=2 L=2
+Ib vbc 0 {ib}
+.ends
+
+* ---------------------------------------------------------------------------
+* core (rules 3, 4, 6) : the core capacitor, its leak and its reset.
+*   leak  : a long N transistor from core to ground with a small fixed gate
+*           voltage vlk (shared). Below ~0.1 V across it, it acts like a
+*           resistor, so the core loses a fixed FRACTION per tick (like Python).
+*   reset : a small N transistor that empties the core while "fire" is high.
+* ---------------------------------------------------------------------------
+.subckt core core fire vlk Cc=100f dlk=0
+Cc  core 0 {Cc}
+Xlk core vlk  0 0 nmos W=0.42 L=4    dvt={dlk}
+Xrs core fire 0 0 nmos W=0.42 L=0.15
+.ends
+
+* ---------------------------------------------------------------------------
+* threshold (rule 5) : th = the comparator's threshold wire.
+*   Cth   : the small threshold capacitor.
+*   leak  : N transistor from th to the shared base voltage vbase. Current
+*           only flows from the higher side to the lower side, so th drifts
+*           back DOWN to the base and stops there (never below).
+*   step  : a current-steering pump (like a line) that adds one packet of
+*           charge to Cth on each fire.
+* At power-on th starts at the base (the leak pulls it there).
+* ---------------------------------------------------------------------------
+.subckt threshold th vbase fire fire_b dump vbs vtl vdd Cth=50f dtl=0 dst=0 Wcs=2 Lcs=4
+Cth th 0 {Cth}
+Xtl th vtl vbase 0 nmos W=0.42 L=4 dvt={dtl}
+Xcs a  vbs vdd vdd pmos W={Wcs} L={Lcs} dvt={dst}
+Xon th   fire_b a vdd pmos W=0.42 L=0.15
+Xof dump fire   a vdd pmos W=0.42 L=0.15
+.ends
+
+* ---------------------------------------------------------------------------
+* scleak : a "bucket" leak (switched capacitor). Option B for rules 5 and 6.
+*   Once per tick, phase A connects a small bucket cap Cs to the wire,
+*   so the wire's charge spreads over C + Cs: it keeps C / (C + Cs).
+*   Then phase B empties the bucket into ref (ground for the core, the base
+*   voltage for the threshold). So the wire loses the SAME FRACTION every
+*   tick (exactly like neuron.py), set by a ratio of two caps, which match
+*   well on a chip (~1%). Leaking toward ref can never pass ref.
+*   Core: Cs = Cc/9  -> keeps 0.9 per tick.  Threshold: Cs = Cth/4 -> 0.8.
+* ---------------------------------------------------------------------------
+.subckt scleak node ref phA phB Cs=10f
+XA node phA m 0 nmos W=0.42 L=0.15
+XB m    phB ref 0 nmos W=0.42 L=0.15
+Cs m 0 {Cs}
+.ends
+
+* threshold_nopump : same threshold wire with NO step pump (used to test
+* leo's idea: let the comparator's own nudge be the threshold step).
+.subckt threshold_nopump th vbase fire fire_b dump vbs vtl vdd Cth=50f dtl=0 dst=0 Wcs=2 Lcs=4
+Cth th 0 {Cth}
+Xtl th vtl vbase 0 nmos W=0.42 L=4 dvt={dtl}
+.ends
+
+* threshold_tap : leo's idea. NO pump. A tiny cap Ctap "sips" charge from the
+* neuron's own output pulse (fire) and two one-way valves (diode-wired N
+* transistors) let it flow only INTO the threshold cap:
+*   fire rises  -> x jumps up -> valve D1 lets charge into th
+*   fire falls  -> x jumps down -> valve D2 refills x from ground
+* Net: one small packet into th per fire. Packet ~ Ctap x (1.8 V - valve
+* drop - th). Bigger Ctap = bigger step.
+.subckt threshold_tap th vbase fire fire_b dump vbs vtl vdd Cth=100f Ctap=2f dtl=0 dd1=0 dd2=0 Wcs=2 Lcs=4
+Cth th 0 {Cth}
+Xtl th vtl vbase 0 nmos W=0.42 L=4 dvt={dtl}
+Ctap fire x {Ctap}
+XD1 x x th 0 nmos W=0.42 L=0.5 dvt={dd1}
+XD2 0 0 x 0 nmos W=0.42 L=0.5 dvt={dd2}
+.ends
+
+* comparator_b : the same comparator, with its middle wire b (= NOT yes)
+* brought out as a pin. No extra transistors. Used by the continuous
+* neuron's hold (the 2 transistors that keep the exit switch on).
+.subckt comparator_b inp inn yes b vdd vss vbc d1=0 d2=0 d3=0 d4=0
+Xtail t   vbc vdd vdd pmos W=2   L=2
+XM1   x   inp t   vdd pmos W=4   L=1 dvt={d1}
+XM2   o   inn t   vdd pmos W=4   L=1 dvt={d2}
+XM3   x   x   vss vss nmos W=1   L=2 dvt={d3}
+XM4   o   x   vss vss nmos W=1   L=2 dvt={d4}
+Xi1p b o vdd vdd pmos W=0.84 L=0.15
+Xi1n b o vss vss nmos W=0.42 L=0.15
+Xi2p yes b vdd vdd pmos W=0.84 L=0.15
+Xi2n yes b vss vss nmos W=0.42 L=0.15
+.ends

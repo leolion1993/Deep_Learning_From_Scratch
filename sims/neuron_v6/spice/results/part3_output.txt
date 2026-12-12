@@ -1,0 +1,19 @@
+(a) FIXED neuron-to-neuron differences. 30 SPICE neurons, base = k line-charges
+    k   average fires at   spread (1 sigma)   spread as % of k
+    1         1.50            0.30               30.0%   (3 never fired)
+    3         3.29            0.40               13.3%
+    5         5.03            0.43                8.6%
+   10         9.68            0.28                2.8%
+   15        14.28            0.27                1.8%
+   20        19.02            0.10                0.5%
+
+(b) RANDOM noise per decision: 1.19 mV = 0.073 line-charges, same for every k.
+    An input within +-0.15 line-charges of a neuron's own threshold is a toss-up;
+    further away the neuron answers the same way every time.
+    k   toss-up zone as % of k
+    1      +-14.7%
+    3      +- 4.9%
+    5      +- 2.9%
+   10      +- 1.5%
+   15      +- 1.0%
+   20      +- 0.7%
