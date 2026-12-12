@@ -39,8 +39,12 @@ def neuron(tag, p, mm, inputs, on):
     for i, (src, o) in enumerate(zip(inputs, on)):
         R = (p["Ron"] if o else p["Roff"]) * (1 + p["rspread"] * mm["rr"][i])
         s.append(f"Vi{tag}_{i} in{tag}_{i} 0 {src}")
-        s.append(f"Xd{tag}_{i} in{tag}_{i} in{tag}_{i} m{tag}_{i} 0 nmos W=0.42 L=1 dvt={mm['dd'][i]:.5g}")
-        s.append(f"Rr{tag}_{i} m{tag}_{i} core{tag} {R:.4g}")
+        if p.get("diode", True):
+            s.append(f"Xd{tag}_{i} in{tag}_{i} in{tag}_{i} m{tag}_{i} 0 nmos W=0.42 L=1 dvt={mm['dd'][i]:.5g}")
+            s.append(f"Rr{tag}_{i} m{tag}_{i} core{tag} {R:.4g}")
+        else:
+            # v7: the line is ONLY the on/off switch (two-state resistance), no diode
+            s.append(f"Rr{tag}_{i} in{tag}_{i} core{tag} {R:.4g}")
     s.append(f"Cc{tag} core{tag} 0 {p['Cc']}")
     s.append(f".ic v(core{tag})=0")
     # 3 threshold
@@ -75,7 +79,7 @@ def neuron(tag, p, mm, inputs, on):
         #   feedback cap Cfb from spike back to core: the snap (positive feedback)
         #   reset transistor (N), gate = spike: dumps the core onto the output wire
         inp = f"u{tag}" if series else f"core{tag}"
-        src = "vbase" if series else f"th{tag}"
+        src = p.get("base_node", "vbase") if series else f"th{tag}"
         s.append(f"Xa1p{tag} a{tag} {inp} vdd vdd pmos W=0.42 L=2")
         s.append(f"Xa1n{tag} a{tag} {inp} {src} 0 nmos W=0.42 L=1 dvt={mm['df']:.5g}")
         s.append(f"Xa2p{tag} spk{tag} a{tag} vdd vdd pmos W=0.84 L=0.15")
@@ -98,8 +102,12 @@ def neuron(tag, p, mm, inputs, on):
         s.append(f"Xf{tag} out{tag} th{tag} core{tag} vdd pmos W={p['Wf']} L={p['Lf']} dvt={mm['df']:.5g}")
     # 5 output: next neurons' lines (load lines in parallel) + drain
     n = p["load"]
-    s.append(f"Xld{tag} out{tag} out{tag} o2{tag} 0 nmos W={0.42*n:.4g} L=1")
-    s.append(f"Rln{tag} o2{tag} c2{tag} {p['Ron']/n:.4g}")
+    if p.get("diode", True):
+        s.append(f"Xld{tag} out{tag} out{tag} o2{tag} 0 nmos W={0.42*n:.4g} L=1")
+        s.append(f"Rln{tag} o2{tag} c2{tag} {p['Ron']/n:.4g}")
+    else:
+        # v7: next neurons' input lines are switches only (no diode)
+        s.append(f"Rln{tag} out{tag} c2{tag} {p['Ron']/n:.4g}")
     s.append(f"Cn{tag} c2{tag} 0 {p['Cc']*n:.4g}")
     s.append(f".ic v(c2{tag})=0")
     s.append(f"Vdr{tag} out{tag} dr{tag} 0")

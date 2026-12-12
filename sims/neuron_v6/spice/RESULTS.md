@@ -172,3 +172,18 @@ inverter's N source. Output goes to 10 next lines + a 2.4 MΩ drain. Printout: `
 
 Correction: an earlier message said "the fire itself raises the threshold". That was wrong.
 The climb came from the tap's valves, which were still connected in that run.
+
+# v7 neuron, exactly as in `results/neuron_schematic_v7.png` (`clean/v7_test.py`, 2026-12-12 16:30)
+
+Values chosen (not set by leo): switch on 2 MΩ / off 200 MΩ (no spread in these runs), core 4.5 pF,
+threshold cap 1 pF, tap cap 60 fF, valves N 0.42 × 0.5 µm, feedback cap 1 pF and 4.5 pF (both run),
+inverter 1 P 0.42 × 2 / N 0.42 × 1 µm, inverter 2 P 0.84 × 0.15 / N 0.42 × 0.15 µm, reset N 1 × 0.15 µm,
+drain 2.4 MΩ, 10 next-neuron lines (switch on), supply 1.8 V, senders 0 / 1.8 V.
+
+| Question | 1 pF feedback | 4.5 pF feedback |
+|---|---|---|
+| Q1 gap cools down after firing stops? | **No**: 194 → 190 mV over 5 ms | **No**: 277 → 261 mV over 5 ms |
+| Q2 1 line active | burst of 8 spikes (9-79 µs), then stops for good (gap 18 → 232 mV) | 2 spikes, then stops |
+| Q2 10 / 100 lines active | **stuck**: one spike that never ends; gap stays ~10 mV | **stuck**, same |
+| Q3 10 on, 1 / 3 active | core holds at 165 / 495 mV (quiet ON lines pull it down), no spikes | same |
+| Q3 10 on, 5 / 10 active | 6 / 1 spikes (10 active: stuck) | 2 / 1 spikes (10 active: stuck) |
