@@ -13,3 +13,7 @@ From now on `max_flip=1` and `ng_step=1` are the defaults and SPEC_V5.md is the 
 |---|---|
 | multi-flip features/answers (off-spec), 1 no-go switch per mistake | 18.1% |
 | **1 on + 1 off everywhere** | **53.1%** |
+| 1 on + 1 off everywhere, 3 passes | 42.6% (no-go switches keep filling: 78 of 100 on) |
+| 1 on + 1 off, no no-go drains, 3 passes | 36.9% |
+
+No-go helps (+6 points) but slowly fills up, so accuracy drops with more passes (53.1% after 1 pass, 42.6% after 3).
