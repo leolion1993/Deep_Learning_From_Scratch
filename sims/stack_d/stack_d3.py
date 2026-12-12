@@ -154,6 +154,8 @@ class StackD3:
         first2 = np.full((n, M), -1, np.int16)
         count2 = np.zeros((n, M), np.float32)
         left2 = np.ones((n, 1), np.float32)
+        fast = (s["k_win"] == 1 and N % G == 0 and self.active.all()
+                and np.array_equal(self.gid, np.arange(N) % G))
         for t in range(T):
             pre = (t_in == t).astype(np.float32)
             I = pre @ W
@@ -161,16 +163,29 @@ class StackD3:
                 I -= dr                                      # drain fires as the picture arrives
             I -= g_drain[:, self.gid] * (dr * s["burst"])    # groups that have their winners
             v = s["leak"] * v + I
-            spk = np.zeros((n, N), bool)
-            for g, cols in enumerate(groups):
-                left = (s["k_win"] - gcount[:, g:g + 1])
-                spk[:, cols] = sd.StackD._cross(v[:, cols], th[cols], left)
+            if fast:
+                # same as the loop below, for 1 winner per group, all groups at once
+                over = (v / th).reshape(n, -1, G)
+                ok = (over >= 1.0) & (gcount < 1)[:, None, :]
+                key = np.where(ok, over + 1e-4 * np.random.random(over.shape), -np.inf)
+                best = key.argmax(1)                                    # (n, G)
+                spk3 = np.zeros(over.shape, bool)
+                np.put_along_axis(spk3, best[:, None, :], ok.any(1)[:, None, :], axis=1)
+                spk = spk3.reshape(n, N)
+            else:
+                spk = np.zeros((n, N), bool)
+                for g, cols in enumerate(groups):
+                    left = (s["k_win"] - gcount[:, g:g + 1])
+                    spk[:, cols] = sd.StackD._cross(v[:, cols], th[cols], left)
             v[spk] = 0.0
             first[spk & (first < 0)] = t
             spk = spk.astype(np.float32)
             count += spk
-            for g, cols in enumerate(groups):
-                gcount[:, g] += spk[:, cols].sum(1)
+            if fast:
+                gcount += spk.reshape(n, -1, G).sum(1)
+            else:
+                for g, cols in enumerate(groups):
+                    gcount[:, g] += spk[:, cols].sum(1)
             g_drain |= gcount >= s["k_win"]
             if M:
                 # layer 2: same kind of neurons, one drain group, first one wins

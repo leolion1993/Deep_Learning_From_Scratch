@@ -445,7 +445,7 @@ def experiment(name, s, passes, data, out_passes=1, log_every=20000, n_label=100
     labels, alive = posthoc_labels(c_tr, y_tr[:n_label])
     acc_post = float((posthoc_predict(c_te, labels, alive) == y_te).mean())
     acc_lin = float((linear_readout(c_tr, y_tr[:n_label], c_te) == y_te).mean())
-    N = s["n_feat"]
+    N = net.s["n_feat"] if hasattr(net, "s") else s["n_feat"]
     seen_feat = passes * len(x_tr)
     res = dict(
         name=name, n_feat=N,
@@ -455,6 +455,7 @@ def experiment(name, s, passes, data, out_passes=1, log_every=20000, n_label=100
         silent_pics=float((c_te.sum(1) == 0).mean()),
         dead=int((c_tr.sum(0) == 0).sum()),
         flips_feat=net.flips_feat / (784 * N),
+        n_feat_actual=int(N),
         flips_out=net.flips_out / net.ko.size,
         backflip=net.backflips / max(net.flips_feat, 1),
         sw_on=float(net.k.mean()),
