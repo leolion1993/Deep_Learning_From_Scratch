@@ -1,0 +1,19 @@
+Base threshold 0.6 V, tap cap 60 fF. Drain strip 0.42 x 120 um (input lines 0.42 x 100 um + diode).
+
+1) Input ON for 12 us then OFF (1 line, 1.8 V). One fire expected.
+   next lines  fire lasts   core at start -> end   charge to next   charge to ground   threshold step
+       1        32.7 us       606 ->   3.1 mV         0.04 pC           3.07 pC        +27.2 mV
+          (fires: 1)
+      10        32.1 us       606 ->   3.1 mV         0.26 pC           2.83 pC        +27.0 mV
+          (fires: 1)
+     100        31.0 us       606 ->   3.1 mV         0.77 pC           2.31 pC        +28.3 mV
+          (fires: 1)
+
+2) 30 neurons with real mismatch, same 12 us input, 10 next lines: does every core empty?
+   fired: 30/30, still stuck on at 120 us: 8
+   core left after the fire: 4.6 mV average (min 0.6, max 12.3); fire lasts 32 us (min 24, max 42)
+
+3) Input stays ON (steady 1.8 V), 1 / 10 / 100 lines on, 10 next lines, 120 us
+     1 lines: 1 fire(s); first starts at 12.4 us; never turns off; core during fire settles at 353 mV
+    10 lines: 1 fire(s); first starts at 2.6 us; never turns off; core during fire settles at 779 mV
+   100 lines: 1 fire(s); first starts at 1.6 us; never turns off; core during fire settles at 986 mV

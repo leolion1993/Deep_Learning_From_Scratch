@@ -17,7 +17,7 @@ import numpy as np
 import spice
 from build import sigma
 
-DEF = dict(Cc=4.5e-12, Cth=1e-12, Ctap=23e-15, vbase=0.3, Lsw=100, icmp=1e-6, load=1)
+DEF = dict(Cc=4.5e-12, Cth=1e-12, Ctap=23e-15, vbase=0.3, Lsw=100, icmp=1e-6, load=1, hold=False, Ldrain=120)
 
 
 def mismatch(rng, n):
@@ -43,7 +43,31 @@ def neuron(tag, p, mm, inputs, switch_on, fire=True):
         s.append(f"Xs{tag}_{i} m{tag}_{i} {'vdd' if on else '0'} core{tag} 0 nmos W=0.42 L={p['Lsw']} dvt={mm['ds'][i]:.5g}")
     s.append(f"Cc{tag} core{tag} 0 {p['Cc']}")
     s.append(f".ic v(core{tag})=0")
-    if fire:
+    if fire and p["hold"]:
+        # leo's emptying fix (2026-12-12 14:36):
+        # HOLD (2 transistors): while not firing, the comparator's minus input
+        # sees the threshold; once it fires, it sees ground instead, so the
+        # exit switch stays on as long as the core holds any charge.
+        s.append(f"Xk{tag} core{tag} cin{tag} yes{tag} b{tag} vdd 0 vbc comparator_b d1={mm['d1']:.5g} d2={mm['d2']:.5g} d3={mm['d3']:.5g} d4={mm['d4']:.5g}")
+        s.append(f"Xh1{tag} cin{tag} b{tag} th{tag} 0 nmos W=0.42 L=0.15")
+        s.append(f"Xh2{tag} cin{tag} yes{tag} 0 0 nmos W=0.42 L=0.15")
+        # EXIT SWITCH: core -> output wire while firing
+        s.append(f"Xdump{tag} out{tag} yes{tag} core{tag} 0 nmos W=1 L=0.15")
+        # DRAIN to ground: long-thin strip, a bit longer (harder) than an input line's
+        s.append(f"Vdr{tag} out{tag} dr{tag} 0")
+        s.append(f"Xdr1{tag} dr{tag} vdd dm{tag} 0 nmos W=0.42 L=100")
+        s.append(f"Xdr2{tag} dm{tag} vdd 0 0 nmos W=0.42 L={p['Ldrain']-100}")
+        s.append(f"Cth{tag} th{tag} vbase {p['Cth']}")
+        s.append(f".ic v(th{tag})={p['vbase']}")
+        s.append(f"Ctap{tag} yes{tag} x{tag} {p['Ctap']}")
+        s.append(f"XD1{tag} x{tag} x{tag} th{tag} 0 nmos W=0.42 L=0.5")
+        s.append(f"XD2{tag} 0 0 x{tag} 0 nmos W=0.42 L=0.5")
+        n = p["load"]
+        s.append(f"Xld{tag} out{tag} out{tag} o2{tag} 0 nmos W={0.42*n:.4g} L=1")
+        s.append(f"Xls{tag} o2{tag} vdd c2{tag} 0 nmos W={0.42*n:.4g} L={p['Lsw']}")
+        s.append(f"Cn{tag} c2{tag} 0 {p['Cc']*n:.4g}")
+        s.append(f".ic v(c2{tag})=0")
+    elif fire:
         s.append(f"Xk{tag} core{tag} th{tag} yes{tag} vdd 0 vbc comparator d1={mm['d1']:.5g} d2={mm['d2']:.5g} d3={mm['d3']:.5g} d4={mm['d4']:.5g}")
         s.append(f"Xdump{tag} out{tag} yes{tag} core{tag} 0 nmos W=1 L=0.15")
         s.append(f"Cth{tag} th{tag} vbase {p['Cth']}")

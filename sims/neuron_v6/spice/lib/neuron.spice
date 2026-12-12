@@ -152,3 +152,18 @@ Ctap fire x {Ctap}
 XD1 x x th 0 nmos W=0.42 L=0.5 dvt={dd1}
 XD2 0 0 x 0 nmos W=0.42 L=0.5 dvt={dd2}
 .ends
+
+* comparator_b : the same comparator, with its middle wire b (= NOT yes)
+* brought out as a pin. No extra transistors. Used by the continuous
+* neuron's hold (the 2 transistors that keep the exit switch on).
+.subckt comparator_b inp inn yes b vdd vss vbc d1=0 d2=0 d3=0 d4=0
+Xtail t   vbc vdd vdd pmos W=2   L=2
+XM1   x   inp t   vdd pmos W=4   L=1 dvt={d1}
+XM2   o   inn t   vdd pmos W=4   L=1 dvt={d2}
+XM3   x   x   vss vss nmos W=1   L=2 dvt={d3}
+XM4   o   x   vss vss nmos W=1   L=2 dvt={d4}
+Xi1p b o vdd vdd pmos W=0.84 L=0.15
+Xi1n b o vss vss nmos W=0.42 L=0.15
+Xi2p yes b vdd vdd pmos W=0.84 L=0.15
+Xi2n yes b vss vss nmos W=0.42 L=0.15
+.ends

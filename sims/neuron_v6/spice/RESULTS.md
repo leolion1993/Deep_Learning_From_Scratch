@@ -115,3 +115,26 @@ is empty instead of stopping at the threshold (comparator hysteresis or a hold).
 
 Area (estimate): line ≈ 42 µm² of strip + diode ≈ 50 µm² with spacing, × 100 = ~5,000 µm².
 At ~2 fF/µm² (estimate for MIM caps), the 4.5 pF core is ~2,250 µm² and the 1 pF threshold cap is ~500 µm². Caps can sit above the transistors.
+
+## Continuous version + leo's emptying fix (`continuous/hold_test.py`)
+
+Added (leo approved): an exit switch from the core to the output wire, held on by a
+2-transistor hold (while firing, the comparator compares the core with ground instead of
+the threshold) until the core is empty. Past the switch the wire splits to the next
+neurons' input lines and to a drain to ground (strip 0.42 × 120 µm, a bit harder to pass
+than an input line's 0.42 × 100 µm). Values not set by leo: base 0.6 V (at 0.3 V the core
+can't push through the next lines' diodes) and tap cap 60 fF (with 23 fF the hold's
+switching pulled the threshold back down by more than the step).
+Printout: `results/hold_output.txt`.
+
+| Test | Result |
+|---|---|
+| Input ON 12 µs then OFF, 1 line | **the core empties: 606 mV → 3 mV**, one fire, lasting 31-33 µs |
+| Where the charge goes (1 / 10 / 100 next lines) | next neurons 0.04 / 0.26 / 0.77 pC, ground 3.07 / 2.83 / 2.31 pC. Most goes to ground: at ≤ 0.6 V the core barely gets past the next lines' diodes, and the drain has no diode |
+| Threshold step per fire | +27 mV (60 fF tap) |
+| 30 neurons with real mismatch | all fired; 22 emptied (to 0.6-12 mV, fire lasting 24-42 µs); **8 of 30 stayed stuck on**: their comparator offset means "core above ground" never reads false |
+| Input stays ON (1 / 10 / 100 lines) | **never turns off**: the inputs refill the core faster than the drain empties it. The core sits at 353 / 779 / 986 mV while firing |
+
+Needed for reliable emptying (**additions, not built**, for leo to decide):
+(a) a small "empty" level a little above ground (e.g. ~30 mV) for the hold to compare with, instead of ground itself (fixes the 8 stuck neurons);
+(b) for inputs that stay on: a drain stronger than the inputs, or inputs cut off while firing.
