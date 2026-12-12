@@ -18,7 +18,7 @@ for name, vin, req, on in cases:
     # 9 more cells ON on the same feed (senders quiet), as in a working neuron
     L += [C.cell(f"o{k}", "0", "n1", "F", "spk", p) for k in range(9)]
     L.append(".ic " + C.ic("0", on, p) + " " + " ".join(C.ic(f"o{k}", True, p) for k in range(9)) + f" v(F)={p['von']}")
-    r = spice.run("cell_q3", "\n".join(L), "tran 1u 20.5m 0 0.5u uic\nwrdata OUT v(m0) v(spk)")
+    r = spice.run("cell_q3", "\n".join(L), "tran 1u 20.5m 0 0.5u uic\nwrdata OUT v(m0) v(spk) i(Vvdrip)")
     t, m = r["time"], r["v(m0)"]
     at = lambda n: m[np.searchsorted(t, 0.5e-3 + (n - 1) * 1e-3 + 0.5e-3)]   # just before the next spike
     flip = np.where(m < 1.45)[0]
@@ -27,4 +27,4 @@ for name, vin, req, on in cases:
         first = int(np.floor((t[flip[0]] - 0.5e-3) / 1e-3)) + 1
     print(f"{name}: M after 1/3/10/20 pulses = " + " / ".join(f"{at(n):.3f}" for n in [1, 3, 10, 20]) +
           (f"  -> flips ON at pulse {first}" if first else ("  (stays ON)" if on and m[-1] < 1.45 else ("  -> DRAINED OFF" if on else "  (stays OFF)"))) +
-          f"   spk idle {r['v(spk)'][np.searchsorted(t, 0.2e-3)]:.2f} V")
+          f"   drip charge out over 20 pulses {abs(np.trapezoid(r['i(vvdrip)'], t))*1e15:.2f} fC")
