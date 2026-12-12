@@ -36,7 +36,7 @@ def default_settings():
         k_win=(10, 10, 10),         # winners per tile: bottom, middle, answer
         steps=4, leak=0.95, grace=2,
         on_share=0.25,
-        max_flip=25,
+        max_flip=1,                 # LOCKED (leo): at most 1 on + 1 off per neuron per event
         p_feat=0.3, boost=1.5,
         th=(4.0, 2.0, 2.0),         # base threshold (switch packets) per layer
         th_plus=0.3, th_keep=0.8,

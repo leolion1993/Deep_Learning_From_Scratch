@@ -1,5 +1,8 @@
 # Stack D v5: tiled 10M-switch chip, locked spec (DRAFT for leo's sign-off, 2026-12-12)
 
+> **LOCKED RULE (leo, 2026-12-12): never more than 1 switch ON + 1 switch OFF per neuron per event,
+> anywhere on the chip (features, answers, no-go, drain balance).** Code default: `max_flip=1`, `ng_step=1`.
+
 Every line is marked **[leo]** (your spec or your decision) or **[my choice: needs OK]**.
 Numbers are exactly what `stack_d6.py` does now. Nothing runs until you sign off, and every later
 run is checked against this page.
@@ -36,10 +39,8 @@ run is checked against this page.
 ## 6. Rule 1 (switch learning), features and answers
 - When a neuron fires, it flips ONE coin (floor 0.3, x1.5 boost, see 7). **[leo]**
 - If heads: inputs that spiked before it (or up to 2 steps after) are "before"; all others are "after".
-- **FLAG: switches moved per fire event.** "One on, one off" is kept (on count stays 25), but the code turns on
-  EVERY "before" input that is off and turns off the same number of "after" inputs, capped at **25 on + 25 off
-  per event**. It has done this since stage 4. **[my choice: needs OK]**
-  Your single-switch version would be: **1 on + 1 off per event** (a random "before" input on, a random "after" input off).
+- If heads: **1** random "before" input that is off turns ON and **1** random "after" input that is on turns OFF. **[leo, locked]**
+- (Stage 4 and the first stage 5 runs broke this rule: up to 25 on + 25 off per event. Those numbers are off-spec.)
 
 ## 7. Coin boosts (dopamine)
 - Features: coin x1.5 when the chip's answer was right. **[leo]**
@@ -52,7 +53,7 @@ run is checked against this page.
 - Switches start all OFF. **[stage 3]**
 - Who learns: the answer neurons of the digit the chip answered, if they fired. **[stage 3]**
 - Wrong answer: coin 0.3 x1.5. If heads, **1** "before" input's no-go switch turns on.
-  Right answer: coin 0.3. If heads, **1** turns off. **[my choice: needs OK]** (Earlier today it turned on all of them.)
+  Right answer: coin 0.3. If heads, **1** turns off. **[leo, locked rule]** (Earlier today it turned on all of them: off-spec.)
 
 ## 9. Answer readout
 - The chip's answer = the digit with the most answer-tile winners (ties go to the earlier ones). **[my choice: needs OK]**
