@@ -1,0 +1,14 @@
+I: no pattern switch ON at start (only 3 background ON)
+   t= 100 ms  pattern ON  0/10  background ON  3/90  firing  19%
+   t= 200 ms  pattern ON  0/10  background ON  3/90  firing  19%
+   t= 300 ms  pattern ON  0/10  background ON  3/90  firing   0%
+   t= 400 ms  pattern ON  0/10  background ON  3/90  firing  18%
+   t= 500 ms  pattern ON  0/10  background ON  3/90  firing   0%
+   t= 600 ms  pattern ON  0/10  background ON  3/90  firing   0%
+   t= 700 ms  pattern ON  0/10  background ON  3/90  firing   0%
+   t= 800 ms  pattern ON  0/10  background ON  2/90  firing  32%
+   t= 900 ms  pattern ON  0/10  background ON  1/90  firing  37%
+   t=1000 ms  pattern ON  0/10  background ON  1/90  firing   0%
+   t=1100 ms  pattern ON  0/10  background ON  1/90  firing   0%
+   t=1200 ms  pattern ON  0/10  background ON  1/90  firing  17%
+   pattern never fully ON

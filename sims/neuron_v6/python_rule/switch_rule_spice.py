@@ -55,6 +55,15 @@ TH1, TH3, TH2, VMTH = 0.05, 0.27, 0.45, 0.50
 CALCIUM = "spice"
 # fix 1 (leo 2026-12-13): JUMP scales the strengthen and weaken speeds; latch drift unchanged. 1 = SPICE.
 JUMP = 1.0
+# leaky switches (leo 2026-12-13). LATCH_SCALE: 1 = SPICE latch, <1 weakened, 0 = no latch (analog weight).
+# LEAK: per-switch steady drift of the memory voltage toward OFF (V/s), log-normal spread across switches.
+LATCH_SCALE = 1.0
+LEAK = np.zeros(100)
+def set_leak(median, sigma_ln, latch_scale, seed=3, n=100):
+    global LEAK, LATCH_SCALE
+    LATCH_SCALE = latch_scale
+    LEAK = median * np.exp(sigma_ln * np.random.default_rng(seed).standard_normal(n)) if median > 0 else np.zeros(n)
+    return LEAK
 LOW_IIN, LOW_FRAC = np.array([2.66e-9, 8.87e-9, 26.6e-9]), np.array([0.43, 0.52, 0.63])
 SLOW_TAU, SLOW_FULL = 60e-3, 0.20
 SLOW_TH = (0.02, 0.12, 0.45)
@@ -107,7 +116,7 @@ def run(act, start_on, report_every=50e-3):
         up = high * (TH1 < ca < TH3)          # strengthen enable on (share of this step)
         dn = (1 - high) * (TH1 < ca < TH2)    # weaken enable on
         up_t += DT * up; dn_t += DT * dn
-        rate = np.where(a, np.interp(w, W_GRID, LATCH_ACT), np.interp(w, W_GRID, LATCH))
+        rate = LATCH_SCALE * np.where(a, np.interp(w, W_GRID, LATCH_ACT), np.interp(w, W_GRID, LATCH)) + LEAK
         if up:
             rate = rate + JUMP * a * up * (np.interp(w, W_GRID, STRENGTH) - np.interp(w, W_GRID, LATCH_ACT))
         if dn:

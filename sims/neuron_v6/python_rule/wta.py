@@ -53,6 +53,13 @@ for s, name in enumerate(order):
     if name:
         act[pats[name], s] = True
 
+# ---------- leak variant (env LEAKV = none | a | b) ----------
+import os
+LEAKV = os.environ.get("LEAKV", "none")
+if LEAKV != "none":
+    M.set_leak(0.5, 0.5, 0.25 if LEAKV == "a" else 0.0)
+LEAK_W = np.stack([M.set_leak(0.5, 0.5, M.LATCH_SCALE, seed=10 + k) for k in range(NL)]) if LEAKV != "none" else 0.0
+
 # ---------- state ----------
 w = np.full((NL, 100), M.W_OFF)
 for k in range(NL):
@@ -87,7 +94,7 @@ for step in range(nsteps):
     up = high * ((M.TH1 < ca) & (ca < M.TH3))
     dn = (1 - high) * ((M.TH1 < ca) & (ca < M.TH2))
     lat_a = np.interp(w, M.W_GRID, M.LATCH_ACT)
-    rate = np.where(a, lat_a, np.interp(w, M.W_GRID, M.LATCH))
+    rate = M.LATCH_SCALE * np.where(a, lat_a, np.interp(w, M.W_GRID, M.LATCH)) + LEAK_W
     if up.any():
         rate += JUMP * a * up[:, None] * (np.interp(w, M.W_GRID, M.STRENGTH) - lat_a)
     if dn.any():

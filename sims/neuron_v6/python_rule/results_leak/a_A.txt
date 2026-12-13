@@ -1,0 +1,14 @@
+A: baseline (SPICE test): lines 0-9, every 2nd slot, noise 10%
+   t= 100 ms  pattern ON  3/10  background ON  3/90  firing  60%
+   t= 200 ms  pattern ON  9/10  background ON  3/90  firing  59%
+   t= 300 ms  pattern ON  9/10  background ON  3/90  firing  40%
+   t= 400 ms  pattern ON 10/10  background ON  3/90  firing  40%
+   t= 500 ms  pattern ON 10/10  background ON  3/90  firing  40%
+   t= 600 ms  pattern ON 10/10  background ON  3/90  firing  40%
+   t= 700 ms  pattern ON 10/10  background ON  3/90  firing  40%
+   t= 800 ms  pattern ON 10/10  background ON  3/90  firing  70%
+   t= 900 ms  pattern ON 10/10  background ON  3/90  firing  55%
+   t=1000 ms  pattern ON 10/10  background ON  3/90  firing  53%
+   t=1100 ms  pattern ON 10/10  background ON  3/90  firing  40%
+   t=1200 ms  pattern ON 10/10  background ON  3/90  firing  60%
+   all pattern ON first seen at: 350 ms
