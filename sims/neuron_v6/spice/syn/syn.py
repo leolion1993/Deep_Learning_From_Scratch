@@ -46,14 +46,21 @@ def synapse(t, s, n1, p, rng=None):
         pm("b3", a, a, "vdd"), pm("b4", w, a, "vdd"),
         n("b5", tl, "vilk", "von", L=4.0),
         # strengthen (pull w down toward on level): input active AND UP
-        n("u1", w, s, p1), n("u2", p1, "UP", p2), n("u3", p2, "vp", "von", L=4.0),
+        *([n("u1", w, s, p1), n("u2", p1, "UP", p2), n("u3", p2, "vp", "von", L=4.0)] if not p.get("order") else
+          # order 1: enable switch moved to the rail end, bias transistor in the middle
+          [n("u1", w, s, p1), n("u3", p1, "vp", p2, L=4.0), n("u2", p2, "UP", "von")]),
         # weaken (pull w up toward 1.8 V): input active (sb low) AND DN (DNB low)
-        pm("d3", d2, "vd", "vdd", L=4.0), pm("d2", d1, "DNB", d2), pm("d1", w, sb, d1),
+        *([pm("d3", d2, "vd", "vdd", L=4.0), pm("d2", d1, "DNB", d2), pm("d1", w, sb, d1)] if not p.get("order") else
+          [pm("d2", d2, "DNB", "vdd"), pm("d3", d1, "vd", d2, L=4.0), pm("d1", w, sb, d1)]),
         f"Cm{t} {w} 0 {p['Cm']}",
     ])
 
 def biases(p):
     return "\n".join(f"V{k} {k} 0 {p[k]}" for k in ["von", "vwth", "vilk", "vp", "vd", "vcaw", "vcathr", "vcatau"])
+
+def cmp_(a, b, w=2e-3):
+    """comparator a > b as a smooth 0..1 step, w volts wide"""
+    return f"(0.5+0.5*tanh(({a}-({b}))/{w}))"
 
 def stop_learning(reqb, vmem, p):
     """per neuron: spike cleaner, calcium integrator (DPI, same layout as the neuron's
@@ -63,6 +70,8 @@ def stop_learning(reqb, vmem, p):
         f"XC1 c1 {reqb} vdd vdd pmos W=1 L=1", "XC2 c2 vcaw c1 vdd pmos W=1 L=1",
         "XC3 0 vcathr c2 c2 pmos W=1 L=1", "XC4 vca vca c2 c2 pmos W=1 L=1",
         "XC5 vca vcatau 0 0 nmos W=1 L=1", f"Cca vca 0 {p['Cca']}",
-        f"BUP UP 0 V = 1.8*u(v(vca)-{p['th1']})*u({p['th3']}-v(vca))*u(v({vmem})-{p['vmth']})",
-        f"BDN DNB 0 V = 1.8 - 1.8*u(v(vca)-{p['th1']})*u({p['th2']}-v(vca))*u({p['vmth']}-v({vmem}))",
+        # comparators: ideal but with finite gain (2 mV wide edge) instead of an infinitely sharp step;
+        # a perfect step chattered when Vmem sat right on vmth and stalled the simulator
+        "BUP UP 0 V = 1.8*" + cmp_("v(vca)", p["th1"]) + "*" + cmp_(p["th3"], "v(vca)") + "*" + cmp_(f"v({vmem})", p["vmth"]),
+        "BDN DNB 0 V = 1.8 - 1.8*" + cmp_("v(vca)", p["th1"]) + "*" + cmp_(p["th2"], "v(vca)") + "*" + cmp_(p["vmth"], f"v({vmem})"),
     ])

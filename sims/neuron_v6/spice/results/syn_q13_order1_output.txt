@@ -1,0 +1,10 @@
+Q1 hold, no input, 10 s
+  OFF: w 1.828 -> 1.799 V after 10000 ms; crosses threshold at never
+  ON : w 1.135 -> 1.059 V after 10000 ms; crosses threshold at never
+Q3 (100 ms each)
+  OFF, input active + strengthen enabled: w 1.828 -> 1.060 V after 100 ms; crosses threshold at 14.9 ms
+  OFF, input quiet  + strengthen enabled: w 1.828 -> 1.800 V after 100 ms; crosses threshold at never
+  OFF, input active, nothing enabled   : w 1.828 -> 1.798 V after 100 ms; crosses threshold at never
+  ON,  input active + weaken enabled   : w 1.135 -> 1.800 V after 100 ms; crosses threshold at 16.4 ms
+  ON,  input quiet  + weaken enabled   : w 1.135 -> 1.064 V after 100 ms; crosses threshold at never
+  ON,  input active, nothing enabled   : w 1.135 -> 1.067 V after 100 ms; crosses threshold at never

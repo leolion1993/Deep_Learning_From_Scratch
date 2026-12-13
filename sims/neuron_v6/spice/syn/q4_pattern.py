@@ -31,6 +31,7 @@ for i in range(100):
     ics.append(f"v(w{i})={p['von'] if i in START_ON else 1.8}")
 body.append(".ic " + " ".join(ics))
 vecs = " ".join(f"v(w{i})" for i in range(100)) + " v(reqbA) v(vca) v(vmemA) v(UP) v(DNB)"
+body.append(".save " + vecs)  # keep only these in memory (300 ms of all nodes ran out of memory)
 t0 = time.time()
 r = spice.run(NAME, "\n".join(body), f"tran 2u {T} 0 1u uic\nwrdata OUT {vecs}")
 t = r["time"]; spk = I.spikes(t, r["v(reqba)"])
