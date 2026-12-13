@@ -37,6 +37,9 @@ for name in "ABC":
 pats["D"] = sorted([l for l in free if l not in taken and l not in used][:10]); taken |= set(pats["D"])
 
 mode = sys.argv[1] if len(sys.argv) > 1 else "interleaved"
+START = sys.argv[4] if len(sys.argv) > 4 else "random"
+if START == "pattern":   # neurons 1-3: 3 lines of A / B / C; neuron 4 starts with none; D has no starters
+    starters = [pats["A"][:3], pats["B"][:3], pats["C"][:3], []]
 order = []
 if mode == "interleaved":       # A, gap, B, gap, C, gap, D, gap ... for 2.4 s
     order = [("ABCD"[(s // 2) % 4] if s % 2 == 0 else None) for s in range(240)]
