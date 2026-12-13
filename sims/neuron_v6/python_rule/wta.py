@@ -41,6 +41,9 @@ mode = sys.argv[1] if len(sys.argv) > 1 else "interleaved"
 START = sys.argv[4] if len(sys.argv) > 4 else "random"
 if START == "pattern":   # neurons 1-3: 3 lines of A / B / C; neuron 4 starts with none; D has no starters
     starters = [pats["A"][:3], pats["B"][:3], pats["C"][:3], []]
+if START == "compete":   # neurons 1 and 2 both start on pattern A (different lines), 3 on B, 4 on C
+    starters = [pats["A"][:3], pats["A"][3:6], pats["B"][:3], pats["C"][:3]]
+GATE = _os.environ.get("GATE", "0") == "1"
 order = []
 if mode == "interleaved":       # A, gap, B, gap, C, gap, D, gap ... for 2.4 s
     order = [("ABCD"[(s // 2) % 4] if s % 2 == 0 else None) for s in range(240)]
@@ -76,7 +79,9 @@ for step in range(nsteps):
     a = act[:, s]
     iexc = np.interp(w, M.LINE_W, M.LINE_I) @ a
     iin = np.empty(NL + 1)
-    iin[:NL] = np.maximum(iexc - (INH if firing[NL] else 0.0), 0.0)
+    # GATE (leo 2026-12-13, 1 transistor per neuron): inhibition does not reach a neuron while it is firing
+    gate_open = ~firing[:NL] if GATE else np.ones(NL, bool)
+    iin[:NL] = np.maximum(iexc - (INH if firing[NL] else 0.0) * gate_open, 0.0)
     iin[NL] = firing[:NL].sum() * I_LINE_ON
     stop = firing & ~fires(vp, iin)
     firing[stop] = False; vm[stop] = 0.0
