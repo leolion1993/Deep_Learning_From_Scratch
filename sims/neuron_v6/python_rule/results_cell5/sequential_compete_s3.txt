@@ -1,0 +1,15 @@
+mode sequential, start compete; gate True (+40 us after own spike); inhibitor pull 30 nA, feed 10 lines; switch spread 10%; line L 4 um, input x0.08; latch cut; jumps x0.5; weaken x1.0; core-high level 0.25 V; calcium start 0.005; seed 3
+neuron 1 starters [2, 32, 36]
+neuron 2 starters [37, 51, 67]
+neuron 3 starters [19, 35, 41]
+neuron 4 starters [20, 25, 28]
+patterns: {'A': [2, 32, 36, 37, 51, 67, 68, 71, 76, 91], 'B': [19, 35, 41, 43, 57, 58, 73, 75, 83, 98], 'C': [20, 25, 28, 45, 53, 64, 65, 69, 70, 99], 'D': [1, 4, 10, 16, 23, 49, 54, 61, 80, 92]}
+t=  400 ms  n1: A10 B0 C0 D0 bg1 | n2: A3 B0 C0 D0 bg0 | n3: A0 B3 C0 D0 bg0 | n4: A0 B0 C3 D0 bg0
+t=  800 ms  n1: A10 B0 C0 D0 bg1 | n2: A3 B0 C0 D0 bg0 | n3: A0 B10 C0 D0 bg0 | n4: A0 B0 C3 D0 bg0
+t= 1200 ms  n1: A10 B0 C0 D0 bg1 | n2: A3 B0 C0 D0 bg0 | n3: A0 B10 C0 D0 bg3 | n4: A0 B0 C3 D0 bg0
+t= 1600 ms  n1: A10 B0 C0 D0 bg1 | n2: A3 B0 C0 D0 bg0 | n3: A0 B10 C0 D0 bg0 | n4: A0 B0 C10 D0 bg0
+t= 2000 ms  n1: A10 B0 C0 D0 bg1 | n2: A3 B0 C0 D0 bg0 | n3: A0 B10 C0 D0 bg0 | n4: A0 B0 C10 D0 bg1
+t= 2400 ms  n1: A10 B0 C0 D0 bg1 | n2: A3 B0 C0 D0 bg0 | n3: A0 B10 C0 D0 bg0 | n4: A0 B0 C10 D0 bg1
+spikes per showing, last 600 ms (neuron 1-4, inhibitor):
+  D:   0.0    0.0    0.0    0.0    0.0
+  gap:   0.0    0.0    0.0    0.0    0.0
