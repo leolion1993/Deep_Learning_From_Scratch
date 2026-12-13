@@ -44,6 +44,23 @@ CA_FIRING = np.array([18.2, 18.2, 17.0, 16.5, 16.4, 16.2, 15.7, 15.5, 14.9, 13.9
 CA_QUIET = np.array([-0.29, -1.92, -2.9, -3.31, -3.48, -3.57, -3.63, -3.67, -3.71, -3.74, -3.76, -3.79, -3.82, -3.83, -3.79, -3.79, -3.79, -3.8])
 HIGH_IIN, HIGH_FRAC = np.array([2.66e-9, 8.87e-9, 26.6e-9]), np.array([0.77, 0.82, 0.84])
 TH1, TH3, TH2, VMTH = 0.05, 0.27, 0.45, 0.50
+
+# ---------- calcium setting (leo 2026-12-13: "slow" = fills slowly, tracks firing instead of saturating) ----------
+# "spice": calcium exactly as measured (same curves as the adaptation, full in ~15-25 ms of firing).
+# "slow" : same calcium parts, weaker charge and a leak proportional to level (stays in the circuit's linear range):
+#          charges while the spike line is low, like the SPICE circuit. Share of time the spike line is low,
+#          measured in SPICE: 0.43 / 0.52 / 0.63 at 3 / 10 / 30 active ON lines (calibration/tran.py).
+#          Fade 60 ms (Brader 2007 / Mitra 2009 value). Level 0.20 V for nonstop firing at 10 lines.
+#          Stop levels inside its range: learning starts 0.02, strengthening stops 0.12, weakening stops 0.45 (unchanged).
+CALCIUM = "spice"
+LOW_IIN, LOW_FRAC = np.array([2.66e-9, 8.87e-9, 26.6e-9]), np.array([0.43, 0.52, 0.63])
+SLOW_TAU, SLOW_FULL = 60e-3, 0.20
+SLOW_TH = (0.02, 0.12, 0.45)
+
+def set_calcium(mode):
+    global CALCIUM, TH1, TH3, TH2
+    CALCIUM = mode
+    TH1, TH3, TH2 = (0.05, 0.27, 0.45) if mode == "spice" else SLOW_TH
 W_ON, W_OFF, W_TH = 1.06, 1.80, 1.45
 
 def fires(ca, iin):
@@ -57,28 +74,34 @@ SLOT, DT = 10e-3, 2e-6
 def run(act, start_on, report_every=50e-3):
     nslot = act.shape[1]; T = nslot * SLOT
     w = np.array([W_ON if i in start_on else W_OFF for i in range(100)])   # memory capacitor voltages
-    vmem, ca, firing = 0.0, 0.0, False
+    vmem, ca, vp, firing = 0.0, 0.0, 0.0, False   # vp = adaptation level (unchanged circuit)
     fire_time, log, up_t, dn_t = 0.0, [], 0.0, 0.0
     nsteps = int(round(T / DT))
     for step in range(nsteps):
         t = step * DT
         a = act[:, min(int(t / SLOT), nslot - 1)]
         iin = np.dot(a, np.interp(w, LINE_W, LINE_I))
-        if firing and not fires(ca, iin):
+        if firing and not fires(vp, iin):
             firing, vmem = False, 0.0
         if not firing:
-            vmem += DT * core_current((ca, iin, vmem)) / CMEM
+            vmem += DT * core_current((vp, iin, vmem)) / CMEM
             vmem = max(vmem, 0.0)
             if vmem >= SPIKE_AT:
                 firing = True
         if firing:
             high = np.interp(iin, HIGH_IIN, HIGH_FRAC)   # share of time core is above 0.5 V
             fire_time += DT
-            ca += DT * np.interp(ca, CA_LEVEL, CA_FIRING)
+            vp += DT * np.interp(vp, CA_LEVEL, CA_FIRING)
+            charge = np.interp(iin, LOW_IIN, LOW_FRAC) / 0.52 * SLOW_FULL / SLOW_TAU
         else:
             high = 1.0 if vmem > VMTH else 0.0
-            ca += DT * np.interp(ca, CA_LEVEL, CA_QUIET)
-        ca = max(ca, 0.0)
+            vp += DT * np.interp(vp, CA_LEVEL, CA_QUIET)
+            charge = 0.0
+        vp = max(vp, 0.0)
+        if CALCIUM == "spice":
+            ca = vp                                   # same circuit, same biases: identical in SPICE
+        else:
+            ca += DT * (charge - ca / SLOW_TAU)
         up = high * (TH1 < ca < TH3)          # strengthen enable on (share of this step)
         dn = (1 - high) * (TH1 < ca < TH2)    # weaken enable on
         up_t += DT * up; dn_t += DT * dn

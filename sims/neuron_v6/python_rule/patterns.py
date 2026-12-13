@@ -2,7 +2,9 @@
 # Same neuron, same switches, same values. Only the input activity changes.
 # Run one case:  python3 patterns.py B      (no letter = all cases, one after another)
 import sys, numpy as np
+import switch_rule_spice as M
 from switch_rule_spice import run
+if len(sys.argv) > 2: M.set_calcium(sys.argv[2])
 
 SLOT = 10e-3
 
