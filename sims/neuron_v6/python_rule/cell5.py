@@ -32,6 +32,8 @@ SEED = int(os.environ.get("SEED", 7))
 # learning levels (settings of the existing comparators): core-high level and calcium lower stop
 M.VMTH = float(os.environ.get("VMTH", 0.25))
 M.TH1 = float(os.environ.get("TH1", 0.005))
+M.TH2 = float(os.environ.get("TH2", M.TH2))   # weakening stops above this calcium level
+M.TH3 = float(os.environ.get("TH3", M.TH3))   # strengthening stops above this calcium level
 
 # --- SPICE spike timing (calibration/tran_i.py, input current into the neuron, 2026-12-13):
 #     hold = core above 0.57 V but spike line not yet low; spike = spike line low. At adaptation ~0 and ~0.25.
@@ -53,6 +55,17 @@ ISCALE = float(os.environ.get("ISCALE", 0.08))   # scales every line's current (
 if LINE_L != 4:
     _lw = np.load(os.path.join(M.TAB, f"linew_L{LINE_L}.npy")); M.LINE_W, M.LINE_I = _lw[0], _lw[1]
 
+# --- homeostasis (Bartolozzi & Indiveri 2006: slow capacitor per neuron scales its input current) ---
+# HOMEO=1 turns it on. Homeostasis capacitor charges slowly (constant small current) while the neuron is quiet
+# and is drained while its spike line is low. Its voltage sets the input gain of the neuron (DPI gain bias,
+# subthreshold: gain = exp((v - H_REF) / 40 mV)): a quiet neuron's inputs count more, a busy neuron's less.
+HOMEO = os.environ.get("HOMEO", "0") == "1"
+H_UP = float(os.environ.get("H_UP", 0.1))        # V/s charge while quiet
+H_DN = float(os.environ.get("H_DN", 5.0))        # V/s drain while spike line low (target share = H_UP/H_DN)
+H_REF, H_VE = 0.3, 0.040                          # start level (gain 1), slope
+H_LO = float(os.environ.get("H_LO", 0.245))       # bottom: a busy neuron is turned down at most to x0.25
+H_HI = float(os.environ.get("H_HI", 0.328))       # top: a quiet neuron is turned up at most to x2
+
 def core(vp, iin, vm):
     """current into each core: SPICE table for the positive input, plus any net pull-down"""
     pos = np.maximum(iin, 0.0)
@@ -70,9 +83,12 @@ START = sys.argv[2] if len(sys.argv) > 2 else "compete"
 TT = float(sys.argv[3]) if len(sys.argv) > 3 else 2.4
 if START == "pattern":
     starters = [pats["A"][:3], pats["B"][:3], pats["C"][:3], []]
+elif START == "random50":   # leo 2026-12-13: 50 of 100 switches on per neuron, scattered at random
+    srng = np.random.default_rng(100 + int(os.environ.get("SEED", 7)))
+    starters = [sorted(srng.choice(100, 50, replace=False).tolist()) for _ in range(NL)]
 else:   # compete: neurons 1 and 2 both start on pattern A (different lines), 3 on B, 4 on C
     starters = [pats["A"][:3], pats["A"][3:6], pats["B"][:3], pats["C"][:3]]
-used = set(sum(starters, []))
+used = set(sum(starters, [])) if START != "random50" else set()
 pats["D"] = sorted([l for l in free if l not in taken and l not in used][:10])
 nslot = int(round(TT / SLOT))
 if mode == "interleaved":
@@ -99,6 +115,8 @@ for k in range(NL):
     w[k, starters[k]] = M.W_ON
 vm, vp = np.zeros(N), np.zeros(N)
 ca = np.zeros(NL)
+vh = np.full(NL, H_REF)                  # homeostasis capacitor voltage per learner
+vh_log = []
 state = np.zeros(N, int)            # 0 RISE, 1 HOLD, 2 SPIKE
 tleft = np.zeros(N)
 immune_until = np.zeros(NL)
@@ -117,6 +135,8 @@ for step in range(nsteps):
     if inh_on:
         hit = ~(spiking[:NL] | (t < immune_until)) if GATE else np.ones(NL, bool)
     iin = np.empty(N)
+    if HOMEO:
+        iexc = iexc * np.exp((vh - H_REF) / H_VE)
     iin[:NL] = iexc - INH * hit
     iin[NL] = spiking[:NL].sum() * I_FEED
     # HOLD: an inhibitor hit that wins against the input drops the neuron back to RISE (spike aborted)
@@ -146,6 +166,8 @@ for step in range(nsteps):
     spiking = state == 2
     # adaptation: charges while the spike line is low (same SPICE curve, spread over the spike share 0.52)
     vp = np.maximum(vp + DT * (np.interp(vp, M.CA_LEVEL, M.CA_QUIET) + spiking * np.interp(vp, M.CA_LEVEL, Q) / 0.52), 0)
+    if HOMEO:
+        vh = np.clip(vh + DT * np.where(spiking[:NL], -H_DN, H_UP), H_LO, H_HI)
     # calcium (slow): charges while spike line low
     ca += DT * (spiking[:NL] * M.SLOW_FULL / M.SLOW_TAU / 0.52 - ca / M.SLOW_TAU)
     # learning on active lines: core high -> strengthen, core low -> weaken (calcium windows)
@@ -160,7 +182,7 @@ for step in range(nsteps):
         rate += JUMP * M.WEAKEN_RATIO * a * dnw[:, None] * (np.interp(w, M.W_GRID, M.WEAKEN) - lat_a)
     w = np.clip(w + DT * rate, M.W_ON, M.W_OFF)
     if (step + 1) % int(round(0.4 / DT)) == 0:
-        snaps.append((t + DT, w < M.W_TH))
+        snaps.append((t + DT, w < M.W_TH)); vh_log.append(vh.copy())
 
 if DEBUG:
     for e in EV: print(e)
@@ -172,10 +194,12 @@ for k in range(NL):
     print(f"neuron {k+1} starters {starters[k]}")
 print("patterns:", pats)
 allp = set(sum(pats.values(), []))
-for tt, on in snaps:
+if HOMEO:
+    print(f"homeostasis ON: charge {H_UP} V/s quiet, drain {H_DN} V/s while spiking, range {H_LO}-{H_HI} V (gain x{np.exp((H_LO-H_REF)/H_VE):.2f}-x{np.exp((H_HI-H_REF)/H_VE):.1f})")
+for (tt, on), hv in zip(snaps, vh_log):
     print(f"t={tt*1e3:5.0f} ms  " + " | ".join(
         f"n{k+1}: " + " ".join(f"{n}{len(set(np.flatnonzero(on[k]).tolist()) & set(p))}" for n, p in pats.items())
-        + f" bg{len(set(np.flatnonzero(on[k]).tolist()) - allp)}" for k in range(NL)))
+        + f" bg{len(set(np.flatnonzero(on[k]).tolist()) - allp)}" for k in range(NL)) + ("  vh " + " ".join(f"{x:.2f}" for x in hv) if HOMEO else ""))
 last = range(max(0, nslot - 60), nslot)
 print("spikes per showing, last 600 ms (neuron 1-4, inhibitor):")
 for n in "ABCD":
