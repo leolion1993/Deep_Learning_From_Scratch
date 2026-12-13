@@ -1,0 +1,9 @@
+SPICE-valued Python model, same test as SPICE q4 run 2
+t=  50 ms: pattern ON 3/10, background ON 3/90, firing  79% of last 50 ms, calcium 0.281 V
+t= 100 ms: pattern ON 3/10, background ON 3/90, firing  39% of last 50 ms, calcium 0.242 V
+t= 150 ms: pattern ON 3/10, background ON 3/90, firing  66% of last 50 ms, calcium 0.281 V
+t= 200 ms: pattern ON 3/10, background ON 3/90, firing  39% of last 50 ms, calcium 0.242 V
+t= 250 ms: pattern ON 10/10, background ON 3/90, firing  59% of last 50 ms, calcium 0.280 V
+t= 300 ms: pattern ON 10/10, background ON 3/90, firing  39% of last 50 ms, calcium 0.242 V
+strengthen enabled 71 ms, weaken enabled 170 ms of 300 ms
+final ON lines: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 50, 60, 70]
