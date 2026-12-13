@@ -1,0 +1,20 @@
+J: A (0-9) for 300 ms, then B (40-49) for 600 ms; B has 3 switches ON at start
+   t= 100 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  39%
+   t= 200 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  59%
+   t= 300 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  60%
+   t= 400 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  40%
+   t= 500 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  40%
+   t= 600 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  59%
+   t= 700 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  80%
+   t= 800 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  80%
+   t= 900 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  60%
+   t=1000 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  39%
+   t=1100 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing 100%
+   t=1200 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  60%
+   t=1300 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  78%
+   t=1400 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  60%
+   t=1500 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  59%
+   t=1600 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  80%
+   t=1700 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  40%
+   t=1800 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  80%
+   pattern never fully ON

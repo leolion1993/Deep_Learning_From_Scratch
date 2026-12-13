@@ -1,0 +1,14 @@
+C: small pattern: 5 lines
+   t= 100 ms  pattern ON  2/5  background ON  3/95  firing  59%
+   t= 200 ms  pattern ON  5/5  background ON  3/95  firing  59%
+   t= 300 ms  pattern ON  5/5  background ON  3/95  firing  40%
+   t= 400 ms  pattern ON  5/5  background ON  3/95  firing  40%
+   t= 500 ms  pattern ON  5/5  background ON  3/95  firing  40%
+   t= 600 ms  pattern ON  5/5  background ON  3/95  firing  40%
+   t= 700 ms  pattern ON  5/5  background ON  3/95  firing  40%
+   t= 800 ms  pattern ON  5/5  background ON  3/95  firing  76%
+   t= 900 ms  pattern ON  5/5  background ON  3/95  firing  60%
+   t=1000 ms  pattern ON  5/5  background ON  3/95  firing  60%
+   t=1100 ms  pattern ON  5/5  background ON  3/95  firing  40%
+   t=1200 ms  pattern ON  5/5  background ON  3/95  firing  60%
+   all pattern ON first seen at: 150 ms

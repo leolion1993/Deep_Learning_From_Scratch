@@ -53,6 +53,8 @@ TH1, TH3, TH2, VMTH = 0.05, 0.27, 0.45, 0.50
 #          Fade 60 ms (Brader 2007 / Mitra 2009 value). Level 0.20 V for nonstop firing at 10 lines.
 #          Stop levels inside its range: learning starts 0.02, strengthening stops 0.12, weakening stops 0.45 (unchanged).
 CALCIUM = "spice"
+# fix 1 (leo 2026-12-13): JUMP scales the strengthen and weaken speeds; latch drift unchanged. 1 = SPICE.
+JUMP = 1.0
 LOW_IIN, LOW_FRAC = np.array([2.66e-9, 8.87e-9, 26.6e-9]), np.array([0.43, 0.52, 0.63])
 SLOW_TAU, SLOW_FULL = 60e-3, 0.20
 SLOW_TH = (0.02, 0.12, 0.45)
@@ -107,9 +109,9 @@ def run(act, start_on, report_every=50e-3):
         up_t += DT * up; dn_t += DT * dn
         rate = np.where(a, np.interp(w, W_GRID, LATCH_ACT), np.interp(w, W_GRID, LATCH))
         if up:
-            rate = rate + a * up * (np.interp(w, W_GRID, STRENGTH) - np.interp(w, W_GRID, LATCH_ACT))
+            rate = rate + JUMP * a * up * (np.interp(w, W_GRID, STRENGTH) - np.interp(w, W_GRID, LATCH_ACT))
         if dn:
-            rate = rate + a * dn * (np.interp(w, W_GRID, WEAKEN) - np.interp(w, W_GRID, LATCH_ACT))
+            rate = rate + JUMP * a * dn * (np.interp(w, W_GRID, WEAKEN) - np.interp(w, W_GRID, LATCH_ACT))
         w = np.clip(w + DT * rate, W_ON, W_OFF)
         if (step + 1) % int(round(report_every / DT)) == 0:
             log.append((t + DT, np.flatnonzero(w < W_TH), fire_time, ca))

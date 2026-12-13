@@ -1,0 +1,7 @@
+slow  jump 0.08: A 3/10 bg3 | B 3/10 bg2 | C 2/5 bg3 | D 3/20 bg3 | E 3/10 bg3 | F 3/10 bg3 | G 3/10 bg3 | H 3/10 bg3 | I 0/10 bg3 | J 3/10 bg2 A3 | K 0/10 bg2 A3
+slow  jump 0.15: A 3/10 bg3 | B 3/10 bg2 | C 2/5 bg3 | D 3/20 bg3 | E 3/10 bg3 | F 3/10 bg3 | G 3/10 bg3 | H 3/10 bg3 | I 0/10 bg3 | J 3/10 bg2 A3 | K 0/10 bg2 A3
+slow  jump 0.3 : A 10/10 bg3 @350 | B 10/10 bg2 @350 | C 5/5 bg3 @350 | D 20/20 bg3 @350 | E 3/10 bg3 | F 3/10 bg3 | G 3/10 bg3 | H 3/10 bg3 | I 0/10 bg3 | J 3/10 bg2 A10 | K 0/10 bg2 A10
+slow  jump 0.5 : A 10/10 bg3 @150 | B 10/10 bg2 @150 | C 5/5 bg3 @150 | D 20/20 bg3 @150 | E 10/10 bg3 @550 | F 10/10 bg3 @200 | G 3/10 bg3 | H 10/10 bg3 @600 | I 0/10 bg3 | J 3/10 bg2 A10 | K 0/10 bg2 A10
+spice jump 0.08: A 3/10 bg3 | B 3/10 bg2 | C 2/5 bg3 | D 3/20 bg3 | E 3/10 bg3 | F 3/10 bg3 | G 3/10 bg3 | H 3/10 bg3 | I 0/10 bg3 | J 3/10 bg2 A3 | K 0/10 bg2 A3
+spice jump 0.15: A 3/10 bg3 | B 3/10 bg2 | C 2/5 bg3 | D 3/20 bg3 | E 3/10 bg3 | F 3/10 bg3 | G 3/10 bg3 | H 3/10 bg3 | I 0/10 bg3 | J 3/10 bg2 A3 | K 0/10 bg2 A3
+spice jump 0.3 : A 3/10 bg3 | B 3/10 bg2 | C 2/5 bg3 | D 3/20 bg3 | E 3/10 bg3 | F 3/10 bg3 | G 3/10 bg3 | H 3/10 bg3 | I 0/10 bg3 | J 3/10 bg2 A3 | K 0/10 bg2 A3
