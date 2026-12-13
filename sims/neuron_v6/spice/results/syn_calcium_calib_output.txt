@@ -1,0 +1,4 @@
+vcatau=0.135 vcaw=1.36: rate 3620/s, calcium at 10/25/50/100/150 ms 0.026/0.051/0.084/0.142/0.185 V, rise to 63% 77 ms, after stop 20/60/150 ms 0.144/0.055/0.001 V, fade (1/e) 54 ms
+vcatau=0.13 vcaw=1.36 N=3: rate 1790/s, calcium at 10/25/50/100/150 ms 0.025/0.050/0.087/0.156/0.204 V, rise to 63% 80 ms, after stop 20/60/150 ms 0.170/0.090/0.002 V, fade (1/e) 67 ms
+vcatau=0.13 vcaw=1.36 N=30: rate 5930/s, calcium at 10/25/50/100/150 ms 0.028/0.056/0.097/0.165/0.210 V, rise to 63% 75 ms, after stop 20/60/150 ms 0.175/0.095/0.002 V, fade (1/e) 69 ms
+vcatau=0.14 vcaw=1.355: rate 3620/s, calcium at 10/25/50/100/150 ms 0.029/0.056/0.093/0.156/0.196 V, rise to 63% 73 ms, after stop 20/60/150 ms 0.148/0.045/0.000 V, fade (1/e) 49 ms
