@@ -66,6 +66,11 @@ H_REF, H_VE = 0.3, 0.040                          # start level (gain 1), slope
 H_LO = float(os.environ.get("H_LO", 0.245))       # bottom: a busy neuron is turned down at most to x0.25
 H_HI = float(os.environ.get("H_HI", 0.328))       # top: a quiet neuron is turned up at most to x2
 
+# --- switch budget (leo 2026-12-13, = leo's input budget line; published: synaptic normalization, Diehl & Cook 2015) ---
+# A neuron with BUDGET or more ON switches cannot turn any further switch on (current-limited budget line);
+# switches already on are not touched. BUDGET=0 turns it off.
+BUDGET = int(os.environ.get("BUDGET", 12))
+
 def core(vp, iin, vm):
     """current into each core: SPICE table for the positive input, plus any net pull-down"""
     pos = np.maximum(iin, 0.0)
@@ -176,8 +181,13 @@ for step in range(nsteps):
     dnw = ~high & (M.TH1 < ca) & (ca < M.TH2)
     lat_a = np.interp(w, M.W_GRID, M.LATCH_ACT)
     rate = M.LATCH_SCALE * np.where(a, lat_a, np.interp(w, M.W_GRID, M.LATCH)) + leak_w
+    if BUDGET:
+        full = (w < M.W_TH).sum(1) >= BUDGET
+        grow_ok = ~(full[:, None] & (w >= M.W_TH))
+    else:
+        grow_ok = True
     if upw.any():
-        rate += JUMP * a * upw[:, None] * (np.interp(w, M.W_GRID, M.STRENGTH) - lat_a)
+        rate += JUMP * a * grow_ok * upw[:, None] * (np.interp(w, M.W_GRID, M.STRENGTH) - lat_a)
     if dnw.any():
         rate += JUMP * M.WEAKEN_RATIO * a * dnw[:, None] * (np.interp(w, M.W_GRID, M.WEAKEN) - lat_a)
     w = np.clip(w + DT * rate, M.W_ON, M.W_OFF)
@@ -195,6 +205,7 @@ for k in range(NL):
 print("patterns:", pats)
 allp = set(sum(pats.values(), []))
 if HOMEO:
+    print(f"switch budget {BUDGET}")
     print(f"homeostasis ON: charge {H_UP} V/s quiet, drain {H_DN} V/s while spiking, range {H_LO}-{H_HI} V (gain x{np.exp((H_LO-H_REF)/H_VE):.2f}-x{np.exp((H_HI-H_REF)/H_VE):.1f})")
 for (tt, on), hv in zip(snaps, vh_log):
     print(f"t={tt*1e3:5.0f} ms  " + " | ".join(

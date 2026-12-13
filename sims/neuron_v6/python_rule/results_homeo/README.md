@@ -24,3 +24,11 @@ weakening stop at calcium 0.03 / 0.06 (try6: no help, background creeps).
 ## Remaining failure
 One neuron ends up owning two patterns and another ends empty. A turned-down owner of 20 on switches still
 beats a turned-up neuron with ~4 left. In sequential, homeostasis also turns a winner down inside its own block.
+
+## Switch budget (leo approved 2026-12-13 18:30), results_budget/
+Budget 12: a neuron with 12+ ON switches can't turn any new switch on; existing ones untouched.
+All of leo's parts on together (budget 12, homeostasis x0.25-x2, 50 random starters, leak to OFF log-normal 14 mV/s,
+gated inhibitor 40 us, calcium brake, jumps x0.5, no latch).
+- mixed: 4 of 4 perfect, background 0 at 2.4 s
+- sequential: 0 of 4. Neurons start with 50 ON (over budget) and are still over budget (~17 ON) when each 0.6 s block ends, so nothing new can grow.
+- tried (results_budget/sag/): over budget, all ON switches drift off at 2 V/s -> everything collapses to ~0 switches, nothing learned. Removed.
