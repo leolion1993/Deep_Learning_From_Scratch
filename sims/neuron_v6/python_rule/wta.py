@@ -10,7 +10,8 @@ import sys, numpy as np
 import switch_rule_spice as M
 from scipy.interpolate import RegularGridInterpolator
 
-M.set_calcium("slow"); JUMP = 0.5
+import os as _os
+M.set_calcium(_os.environ.get("CALC", "slow")); JUMP = 0.5
 NL, SLOT, DT = 4, 10e-3, 2e-6
 I_LINE_ON = 0.887e-9
 INH = float(sys.argv[3]) * I_LINE_ON if len(sys.argv) > 3 else 3 * I_LINE_ON
@@ -98,13 +99,13 @@ for step in range(nsteps):
     if up.any():
         rate += JUMP * a * up[:, None] * (np.interp(w, M.W_GRID, M.STRENGTH) - lat_a)
     if dn.any():
-        rate += JUMP * a * dn[:, None] * (np.interp(w, M.W_GRID, M.WEAKEN) - lat_a)
+        rate += JUMP * M.WEAKEN_RATIO * a * dn[:, None] * (np.interp(w, M.W_GRID, M.WEAKEN) - lat_a)
     w = np.clip(w + DT * rate, M.W_ON, M.W_OFF)
     if (step + 1) % int(round(0.4 / DT)) == 0:
         snaps.append((t + DT, w < M.W_TH))
 
 # ---------- report ----------
-print(f"mode {mode}; inhibition {INH*1e9:.2f} nA ({INH/I_LINE_ON:g} ON lines); jumps x{JUMP}; slow calcium")
+print(f"mode {mode}; inhibition {INH*1e9:.2f} nA ({INH/I_LINE_ON:g} ON lines); jumps x{JUMP}; calcium {M.CALCIUM}; weaken ratio {M.WEAKEN_RATIO}")
 for k in range(NL):
     print(f"neuron {k+1} starters {starters[k]}  (in A {len(set(starters[k]) & set(pats['A']))}, B {len(set(starters[k]) & set(pats['B']))}, "
           f"C {len(set(starters[k]) & set(pats['C']))}, D {len(set(starters[k]) & set(pats['D']))})")

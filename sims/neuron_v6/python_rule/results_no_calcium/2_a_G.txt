@@ -1,0 +1,14 @@
+G: very noisy background: 50%
+   t= 100 ms  pattern ON  3/10  background ON  4/90  firing  68%
+   t= 200 ms  pattern ON 10/10  background ON 53/90  firing  92%
+   t= 300 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t= 400 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t= 500 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t= 600 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t= 700 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t= 800 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t= 900 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t=1000 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t=1100 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   t=1200 ms  pattern ON 10/10  background ON 90/90  firing 100%
+   all pattern ON first seen at: 150 ms

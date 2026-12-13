@@ -1,0 +1,6 @@
+2_a | A 10/10 bg3(max5) | B 10/10 bg2(max4) | C 5/5 bg3(max4) | D 20/20 bg3(max6) | E 10/10 bg3(max4) | F 10/10 bg90(max90) | G 10/10 bg90(max90) | H 10/10 bg3(max3) | I 0/10 bg3(max3) | J 10/10 bg16(max16) A10 | K 10/10 bg2(max2) A10
+2_b | A 10/10 bg4(max11) | B 10/10 bg2(max7) | C 5/5 bg4(max7) | D 20/20 bg7(max11) | E 10/10 bg3(max5) | F 10/10 bg90(max90) | G 10/10 bg90(max90) | H 10/10 bg4(max6) | I 0/10 bg3(max3) | J 10/10 bg43(max43) A10 | K 10/10 bg7(max7) A10
+2_wta_a_interleaved.txt n1:A0bg0 n2:A0bg0 n3:A0bg0 n4:A0bg0
+2_wta_a_sequential.txt n1:A0bg0 n2:A0bg0 n3:A0bg0 n4:A0bg0
+2_wta_b_interleaved.txt n1:A0bg0 n2:A0bg0 n3:A0bg0 n4:A0bg0
+2_wta_b_sequential.txt n1:A0bg0 n2:A0bg0 n3:A0bg0 n4:A0bg0

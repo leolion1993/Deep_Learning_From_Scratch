@@ -58,6 +58,8 @@ JUMP = 1.0
 # leaky switches (leo 2026-12-13). LATCH_SCALE: 1 = SPICE latch, <1 weakened, 0 = no latch (analog weight).
 # LEAK: per-switch steady drift of the memory voltage toward OFF (V/s), log-normal spread across switches.
 LATCH_SCALE = 1.0
+# lopsided balance (leo 2026-12-13): weakening speed = WEAKEN_RATIO x strengthening speed scale
+WEAKEN_RATIO = float(os.environ.get("WEAKEN_RATIO", 1.0))
 LEAK = np.zeros(100)
 def set_leak(median, sigma_ln, latch_scale, seed=3, n=100):
     global LEAK, LATCH_SCALE
@@ -71,7 +73,8 @@ SLOW_TH = (0.02, 0.12, 0.45)
 def set_calcium(mode):
     global CALCIUM, TH1, TH3, TH2
     CALCIUM = mode
-    TH1, TH3, TH2 = (0.05, 0.27, 0.45) if mode == "spice" else SLOW_TH
+    TH1, TH3, TH2 = {"spice": (0.05, 0.27, 0.45), "slow": SLOW_TH, "none": (-1.0, 1e9, 1e9)}[mode]
+    # "none" (leo 2026-12-13): no calcium / stop-learning; learning always enabled (windows never close)
 W_ON, W_OFF, W_TH = 1.06, 1.80, 1.45
 
 def fires(ca, iin):
@@ -120,7 +123,7 @@ def run(act, start_on, report_every=50e-3):
         if up:
             rate = rate + JUMP * a * up * (np.interp(w, W_GRID, STRENGTH) - np.interp(w, W_GRID, LATCH_ACT))
         if dn:
-            rate = rate + JUMP * a * dn * (np.interp(w, W_GRID, WEAKEN) - np.interp(w, W_GRID, LATCH_ACT))
+            rate = rate + JUMP * WEAKEN_RATIO * a * dn * (np.interp(w, W_GRID, WEAKEN) - np.interp(w, W_GRID, LATCH_ACT))
         w = np.clip(w + DT * rate, W_ON, W_OFF)
         if (step + 1) % int(round(report_every / DT)) == 0:
             log.append((t + DT, np.flatnonzero(w < W_TH), fire_time, ca))

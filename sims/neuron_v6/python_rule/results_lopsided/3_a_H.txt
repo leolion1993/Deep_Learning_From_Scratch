@@ -1,0 +1,14 @@
+H: incomplete pattern: each showing only ~6 of 10 lines
+   t= 100 ms  pattern ON  3/10  background ON  3/90  firing  51%
+   t= 200 ms  pattern ON  3/10  background ON  3/90  firing  38%
+   t= 300 ms  pattern ON  3/10  background ON  3/90  firing  33%
+   t= 400 ms  pattern ON  2/10  background ON  3/90  firing  20%
+   t= 500 ms  pattern ON  2/10  background ON  3/90  firing  33%
+   t= 600 ms  pattern ON  1/10  background ON  3/90  firing  20%
+   t= 700 ms  pattern ON  1/10  background ON  3/90  firing  31%
+   t= 800 ms  pattern ON  1/10  background ON  3/90  firing  51%
+   t= 900 ms  pattern ON  1/10  background ON  2/90  firing  44%
+   t=1000 ms  pattern ON  0/10  background ON  2/90  firing   0%
+   t=1100 ms  pattern ON  0/10  background ON  2/90  firing   0%
+   t=1200 ms  pattern ON  0/10  background ON  2/90  firing  16%
+   pattern never fully ON

@@ -1,0 +1,18 @@
+1.5_a | A 10/10 bg3(max4) | B 10/10 bg2(max4) | C 5/5 bg3(max5) | D 20/20 bg3(max3) | E 10/10 bg3(max4) | F 10/10 bg3(max6) | G 10/10 bg1(max11) | H 10/10 bg3(max4) | I 0/10 bg3(max3) | J 0/10 bg2(max2) A10 | K 0/10 bg2(max2) A10
+1.5_b | A 10/10 bg6(max10) | B 10/10 bg4(max8) | C 5/5 bg7(max10) | D 20/20 bg4(max7) | E 10/10 bg3(max6) | F 10/10 bg7(max11) | G 10/10 bg1(max13) | H 10/10 bg5(max10) | I 0/10 bg3(max4) | J 10/10 bg8(max9) A8 | K 10/10 bg8(max8) A9
+2_a | A 10/10 bg3(max3) | B 10/10 bg2(max2) | C 5/5 bg3(max3) | D 20/20 bg3(max3) | E 10/10 bg3(max4) | F 10/10 bg2(max4) | G 10/10 bg0(max4) | H 10/10 bg3(max3) | I 0/10 bg3(max3) | J 0/10 bg2(max2) A8 | K 0/10 bg2(max2) A10
+2_b | A 10/10 bg2(max7) | B 10/10 bg2(max5) | C 5/5 bg4(max6) | D 20/20 bg4(max7) | E 10/10 bg3(max5) | F 10/10 bg0(max4) | G 10/10 bg0(max7) | H 10/10 bg4(max6) | I 0/10 bg3(max3) | J 0/10 bg3(max3) A7 | K 0/10 bg6(max6) A8
+3_a | A 10/10 bg1(max3) | B 10/10 bg1(max2) | C 5/5 bg1(max3) | D 20/20 bg1(max3) | E 3/10 bg1(max3) | F 10/10 bg0(max3) | G 10/10 bg0(max3) | H 0/10 bg2(max3) | I 0/10 bg2(max3) | J 10/10 bg1(max2) A0 | K 0/10 bg0(max2) A1
+3_b | A 0/10 bg0(max3) | B 0/10 bg0(max2) | C 0/5 bg2(max3) | D 0/20 bg0(max3) | E 0/10 bg1(max3) | F 0/10 bg0(max2) | G 0/10 bg0(max2) | H 0/10 bg1(max3) | I 0/10 bg1(max3) | J 0/10 bg0(max2) A1 | K 0/10 bg0(max2) A0
+1.5_wta_a_interleaved.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+1.5_wta_a_sequential.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+1.5_wta_b_interleaved.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+1.5_wta_b_sequential.txt n1:A3bg0 n2:A0bg0 n3:C3bg0 n4:A0bg0
+2_wta_a_interleaved.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+2_wta_a_sequential.txt n1:A0bg0 n2:A0bg0 n3:A0bg0 n4:A0bg0
+2_wta_b_interleaved.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+2_wta_b_sequential.txt n1:A0bg0 n2:A0bg0 n3:C3bg0 n4:A0bg0
+3_wta_a_interleaved.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+3_wta_a_sequential.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+3_wta_b_interleaved.txt n1:A3bg0 n2:B3bg0 n3:C3bg0 n4:A0bg0
+3_wta_b_sequential.txt n1:A0bg0 n2:A0bg0 n3:A0bg0 n4:A0bg0

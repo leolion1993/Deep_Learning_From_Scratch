@@ -1,0 +1,14 @@
+B: scattered pattern [3, 13, 24, 31, 43, 47, 70, 79, 89, 92]
+   t= 100 ms  pattern ON  3/10  background ON  2/90  firing  39%
+   t= 200 ms  pattern ON 10/10  background ON  2/90  firing  55%
+   t= 300 ms  pattern ON 10/10  background ON  2/90  firing  39%
+   t= 400 ms  pattern ON 10/10  background ON  2/90  firing  40%
+   t= 500 ms  pattern ON 10/10  background ON  2/90  firing  40%
+   t= 600 ms  pattern ON 10/10  background ON  2/90  firing  40%
+   t= 700 ms  pattern ON 10/10  background ON  4/90  firing  40%
+   t= 800 ms  pattern ON 10/10  background ON  4/90  firing  61%
+   t= 900 ms  pattern ON 10/10  background ON  3/90  firing  56%
+   t=1000 ms  pattern ON 10/10  background ON  5/90  firing  40%
+   t=1100 ms  pattern ON 10/10  background ON  3/90  firing  40%
+   t=1200 ms  pattern ON 10/10  background ON  2/90  firing  40%
+   all pattern ON first seen at: 150 ms
