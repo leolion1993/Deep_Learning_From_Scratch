@@ -292,3 +292,34 @@ capacitor end, input transistor next, blocker last (stops a spike alone from pum
   dropped (0 ON, budget line 1.37 V); 180 ms: 1 pattern + 17 background; 240 ms: 0; 300 ms: 1 + 19.
   Boom-bust: one-spike growth lets background in freely, and the budget drops everything at once instead
   of the weakest few.
+
+## Switch built from published circuits (syn/, 2026-12-12/13)
+
+Parts: Indiveri/Chicca 2014 neuron (unchanged) + per line a Fusi/Indiveri bistable synapse
+(memory capacitor 50 fF, 5-transistor latch, strengthen and weaken paths), mirrored so ON = low
+memory voltage (pFET line transistor). Input budget = Mitra 2009 stop-learning (calcium
+integrator of the neuron's spikes + comparators -> shared UP / DN enables).
+Adaptations leo OK'd: updates run while the input line is active; 2-transistor inverter per
+line; comparators ideal in sim. Added since (my fixes, flagged): enable switch wired at the
+supply end of each path (order=1), comparators with a 2 mV edge (a perfect step chattered and
+stalled ngspice).
+
+Single switch (q13_single.py, order 1): OFF holds 1.83 -> 1.80 V, ON 1.14 -> 1.06 V over 10 s.
+OFF + active + strengthen flips at 14.9 ms; ON + active + weaken flips at 16.4 ms; every other
+row of the AND table: no change.
+
+Edge check (q_edge.py, enables toggling ~3,000/s with input active): enable next to the memory
+capacitor (order 0) dragged an OFF switch 1.76 -> 1.05 V (flips ON with weaken enabled!);
+enable at supply end (order 1) behaves correctly in all 4 cases.
+
+Pattern test (q4_pattern.py, 300 ms, lines 0-9 active every other 10 ms slot, other 90 lines
+10% random; start ON 0,1,2,50,60,70; th1 0.05, th2 0.45, th3 0.27, vmth 0.5):
+| run | change | pattern ON | background ON at 300 ms | spikes pattern / background-only slots |
+|---|---|---|---|---|
+| 1 | th3 0.45 (above calcium ceiling 0.296 V) | 10/10 by 50 ms | 84/90 | - |
+| 2 | th3 0.27 | 10/10 by 50 ms | 62/90 | 350 / 102 |
+| 3 | th3 0.27 + order 1 + 2 mV comparators | 10/10 by 50 ms | 6/90 (3 were ON at start) | 442 / 8 |
+Run 3: calcium hovers 0.245-0.28 V around the growth stop (0.27 V); growth enabled 13-27% of
+the time after 100 ms. Start background switches 50, 60, 70 were never weakened (active only
+10% of slots). Calcium rises ~16 V/s while firing and saturates at 0.296 V (Python thread), so it
+mostly signals "firing or not", weakly the rate.
