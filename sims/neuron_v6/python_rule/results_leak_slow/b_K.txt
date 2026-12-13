@@ -1,0 +1,20 @@
+K: same, but B has NO switch ON at start
+   t= 100 ms  pattern ON  0/10  background ON  5/90  [A 3/10]  firing  39%
+   t= 200 ms  pattern ON  1/10  background ON 12/90  [A 10/10]  firing  59%
+   t= 300 ms  pattern ON  1/10  background ON 12/90  [A 10/10]  firing  57%
+   t= 400 ms  pattern ON  1/10  background ON 12/90  [A 10/10]  firing  40%
+   t= 500 ms  pattern ON  2/10  background ON 13/90  [A 10/10]  firing  40%
+   t= 600 ms  pattern ON  2/10  background ON 19/90  [A 10/10]  firing  60%
+   t= 700 ms  pattern ON  1/10  background ON 18/90  [A 10/10]  firing  58%
+   t= 800 ms  pattern ON  2/10  background ON 17/90  [A 10/10]  firing  64%
+   t= 900 ms  pattern ON  2/10  background ON 18/90  [A 10/10]  firing  72%
+   t=1000 ms  pattern ON  0/10  background ON 19/90  [A 10/10]  firing  50%
+   t=1100 ms  pattern ON  2/10  background ON 22/90  [A 10/10]  firing  80%
+   t=1200 ms  pattern ON  0/10  background ON 19/90  [A 10/10]  firing  58%
+   t=1300 ms  pattern ON  0/10  background ON 29/90  [A 10/10]  firing  75%
+   t=1400 ms  pattern ON  0/10  background ON 26/90  [A 10/10]  firing  38%
+   t=1500 ms  pattern ON 10/10  background ON 27/90  [A 10/10]  firing  75%
+   t=1600 ms  pattern ON 10/10  background ON 28/90  [A 10/10]  firing  73%
+   t=1700 ms  pattern ON 10/10  background ON 28/90  [A 10/10]  firing  80%
+   t=1800 ms  pattern ON 10/10  background ON 26/90  [A 10/10]  firing  71%
+   all pattern ON first seen at: 1500 ms

@@ -7,7 +7,7 @@ from switch_rule_spice import run
 if len(sys.argv) > 2: M.set_calcium(sys.argv[2])
 if len(sys.argv) > 3: M.JUMP = float(sys.argv[3])
 LEAKV = os.environ.get("LEAKV", "none")   # a = weakened latch x0.25, b = no latch; leak median 0.5 V/s, log-normal sigma 0.5
-if LEAKV != "none": M.set_leak(0.5, 0.5, 0.25 if LEAKV == "a" else 0.0)
+if LEAKV != "none": M.set_leak(float(os.environ.get("LEAKMED", 0.5)), 0.5, 0.25 if LEAKV == "a" else 0.0)
 
 SLOT = 10e-3
 N = int(os.environ.get("NSLOT", 60))   # run length in 10 ms slots

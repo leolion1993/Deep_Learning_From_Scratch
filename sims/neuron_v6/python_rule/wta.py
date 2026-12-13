@@ -57,8 +57,8 @@ for s, name in enumerate(order):
 import os
 LEAKV = os.environ.get("LEAKV", "none")
 if LEAKV != "none":
-    M.set_leak(0.5, 0.5, 0.25 if LEAKV == "a" else 0.0)
-LEAK_W = np.stack([M.set_leak(0.5, 0.5, M.LATCH_SCALE, seed=10 + k) for k in range(NL)]) if LEAKV != "none" else 0.0
+    M.set_leak(float(os.environ.get("LEAKMED", 0.5)), 0.5, 0.25 if LEAKV == "a" else 0.0)
+LEAK_W = np.stack([M.set_leak(float(os.environ.get("LEAKMED", 0.5)), 0.5, M.LATCH_SCALE, seed=10 + k) for k in range(NL)]) if LEAKV != "none" else 0.0
 
 # ---------- state ----------
 w = np.full((NL, 100), M.W_OFF)
