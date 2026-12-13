@@ -1,0 +1,10 @@
+jump rate 5.0/s, drift 3.5/s
+t=  50 ms: pattern ON 3/10, background ON 3/90, spikes in last 50 ms   4, calcium  2.7   ON lines [0, 1, 2, 50, 60, 70]
+t= 100 ms: pattern ON 3/10, background ON 3/90, spikes in last 50 ms   3, calcium  3.3   ON lines [0, 1, 2, 50, 60, 70]
+t= 150 ms: pattern ON 3/10, background ON 3/90, spikes in last 50 ms   4, calcium  3.9   ON lines [0, 1, 2, 50, 60, 70]
+t= 200 ms: pattern ON 3/10, background ON 3/90, spikes in last 50 ms   2, calcium  3.0   ON lines [0, 1, 2, 50, 60, 70]
+t= 250 ms: pattern ON 3/10, background ON 3/90, spikes in last 50 ms   5, calcium  4.8   ON lines [0, 1, 2, 50, 60, 70]
+t= 300 ms: pattern ON 3/10, background ON 3/90, spikes in last 50 ms   2, calcium  3.4   ON lines [0, 1, 2, 50, 60, 70]
+spikes total 20: in pattern slots 20, in background-only slots 0
+core high (above 0.8) 38 ms; calcium inside up-window 217 ms
+strengthen allowed 24 ms, weaken allowed 123 ms of 300 ms
