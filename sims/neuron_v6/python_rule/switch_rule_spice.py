@@ -51,54 +51,64 @@ def fires(ca, iin):
     vm = VM[VM <= SPIKE_AT]
     return core_current(np.column_stack([np.full(len(vm), ca), np.full(len(vm), iin), vm])).min() > 0
 
-# ---------- test setup: same as SPICE q4_pattern.py ----------
-T, DT, SLOT, PB = 0.300, 2e-6, 10e-3, 0.1
-START_ON = [0, 1, 2, 50, 60, 70]
-rng = np.random.default_rng(11)
-nslot = int(round(T / SLOT))
-act = np.zeros((100, nslot), bool)
-act[:10, ::2] = True
-act[10:, :] = rng.random((90, nslot)) < PB
+# ---------- one run: act = which lines are active in each 10 ms slot (100 x slots) ----------
+SLOT, DT = 10e-3, 2e-6
 
-w = np.array([W_ON if i in START_ON else W_OFF for i in range(100)])   # memory capacitor voltages
-vmem, ca, firing = 0.0, 0.0, False
-fire_time, log, up_t, dn_t = 0.0, [], 0.0, 0.0
-nsteps = int(round(T / DT))
-for step in range(nsteps):
-    t = step * DT
-    a = act[:, min(int(t / SLOT), nslot - 1)]
-    iin = np.dot(a, np.interp(w, LINE_W, LINE_I))
-    if firing and not fires(ca, iin):
-        firing, vmem = False, 0.0
-    if not firing:
-        vmem += DT * core_current((ca, iin, vmem)) / CMEM
-        vmem = max(vmem, 0.0)
-        if vmem >= SPIKE_AT:
-            firing = True
-    if firing:
-        high = np.interp(iin, HIGH_IIN, HIGH_FRAC)   # share of time core is above 0.5 V
-        fire_time += DT
-        ca += DT * np.interp(ca, CA_LEVEL, CA_FIRING)
-    else:
-        high = 1.0 if vmem > VMTH else 0.0
-        ca += DT * np.interp(ca, CA_LEVEL, CA_QUIET)
-    ca = max(ca, 0.0)
-    up = high * (TH1 < ca < TH3)          # strengthen enable on (share of this step)
-    dn = (1 - high) * (TH1 < ca < TH2)    # weaken enable on
-    up_t += DT * up; dn_t += DT * dn
-    rate = np.where(a, np.interp(w, W_GRID, LATCH_ACT), np.interp(w, W_GRID, LATCH))
-    if up:
-        rate = rate + a * up * (np.interp(w, W_GRID, STRENGTH) - np.interp(w, W_GRID, LATCH_ACT))
-    if dn:
-        rate = rate + a * dn * (np.interp(w, W_GRID, WEAKEN) - np.interp(w, W_GRID, LATCH_ACT))
-    w = np.clip(w + DT * rate, W_ON, W_OFF)
-    if (step + 1) % int(round(50e-3 / DT)) == 0:
-        log.append((t + DT, np.flatnonzero(w < W_TH), fire_time, ca))
-        fire_time = 0.0
+def run(act, start_on, report_every=50e-3):
+    nslot = act.shape[1]; T = nslot * SLOT
+    w = np.array([W_ON if i in start_on else W_OFF for i in range(100)])   # memory capacitor voltages
+    vmem, ca, firing = 0.0, 0.0, False
+    fire_time, log, up_t, dn_t = 0.0, [], 0.0, 0.0
+    nsteps = int(round(T / DT))
+    for step in range(nsteps):
+        t = step * DT
+        a = act[:, min(int(t / SLOT), nslot - 1)]
+        iin = np.dot(a, np.interp(w, LINE_W, LINE_I))
+        if firing and not fires(ca, iin):
+            firing, vmem = False, 0.0
+        if not firing:
+            vmem += DT * core_current((ca, iin, vmem)) / CMEM
+            vmem = max(vmem, 0.0)
+            if vmem >= SPIKE_AT:
+                firing = True
+        if firing:
+            high = np.interp(iin, HIGH_IIN, HIGH_FRAC)   # share of time core is above 0.5 V
+            fire_time += DT
+            ca += DT * np.interp(ca, CA_LEVEL, CA_FIRING)
+        else:
+            high = 1.0 if vmem > VMTH else 0.0
+            ca += DT * np.interp(ca, CA_LEVEL, CA_QUIET)
+        ca = max(ca, 0.0)
+        up = high * (TH1 < ca < TH3)          # strengthen enable on (share of this step)
+        dn = (1 - high) * (TH1 < ca < TH2)    # weaken enable on
+        up_t += DT * up; dn_t += DT * dn
+        rate = np.where(a, np.interp(w, W_GRID, LATCH_ACT), np.interp(w, W_GRID, LATCH))
+        if up:
+            rate = rate + a * up * (np.interp(w, W_GRID, STRENGTH) - np.interp(w, W_GRID, LATCH_ACT))
+        if dn:
+            rate = rate + a * dn * (np.interp(w, W_GRID, WEAKEN) - np.interp(w, W_GRID, LATCH_ACT))
+        w = np.clip(w + DT * rate, W_ON, W_OFF)
+        if (step + 1) % int(round(report_every / DT)) == 0:
+            log.append((t + DT, np.flatnonzero(w < W_TH), fire_time, ca))
+            fire_time = 0.0
 
-print("SPICE-valued Python model, same test as SPICE q4 run 2")
-for tt, on, ft, c in log:
-    print(f"t={tt*1e3:4.0f} ms: pattern ON {(on < 10).sum()}/10, background ON {(on >= 10).sum()}/90, "
-          f"firing {ft/50e-3*100:3.0f}% of last 50 ms, calcium {c:.3f} V")
-print(f"strengthen enabled {up_t*1e3:.0f} ms, weaken enabled {dn_t*1e3:.0f} ms of {T*1e3:.0f} ms")
-print("final ON lines:", log[-1][1].tolist())
+
+    return log, up_t, dn_t
+
+def report(log):
+    for tt, on, ft, c in log:
+        print(f"t={tt*1e3:4.0f} ms: pattern ON {(on < 10).sum()}/10, background ON {(on >= 10).sum()}/90, "
+              f"firing {ft/50e-3*100:3.0f}% of last 50 ms, calcium {c:.3f} V")
+
+if __name__ == "__main__":
+    # same test as SPICE q4_pattern.py
+    START_ON = [0, 1, 2, 50, 60, 70]
+    rng = np.random.default_rng(11)
+    act = np.zeros((100, 30), bool)
+    act[:10, ::2] = True
+    act[10:, :] = rng.random((90, 30)) < 0.1
+    print("SPICE-valued Python model, same test as SPICE q4 run 2")
+    log, up_t, dn_t = run(act, START_ON)
+    report(log)
+    print(f"strengthen enabled {up_t*1e3:.0f} ms, weaken enabled {dn_t*1e3:.0f} ms of 300 ms")
+    print("final ON lines:", log[-1][1].tolist())

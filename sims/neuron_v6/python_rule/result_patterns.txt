@@ -1,0 +1,94 @@
+A: baseline (SPICE test): lines 0-9, every 2nd slot, noise 10%
+   t= 100 ms  pattern ON  3/10  background ON  3/90  firing  58%
+   t= 200 ms  pattern ON  3/10  background ON  3/90  firing  39%
+   t= 300 ms  pattern ON  3/10  background ON  3/90  firing  49%
+   t= 400 ms  pattern ON 10/10  background ON  3/90  firing  39%
+   t= 500 ms  pattern ON 10/10  background ON  2/90  firing  47%
+   t= 600 ms  pattern ON 10/10  background ON  2/90  firing  40%
+   all pattern ON first seen at: 400 ms
+B: scattered pattern [3, 13, 24, 31, 43, 47, 70, 79, 89, 92]
+   t= 100 ms  pattern ON  3/10  background ON  2/90  firing  58%
+   t= 200 ms  pattern ON  3/10  background ON  2/90  firing  39%
+   t= 300 ms  pattern ON  3/10  background ON  2/90  firing  39%
+   t= 400 ms  pattern ON 10/10  background ON  2/90  firing  39%
+   t= 500 ms  pattern ON 10/10  background ON  1/90  firing  47%
+   t= 600 ms  pattern ON 10/10  background ON  1/90  firing  40%
+   all pattern ON first seen at: 350 ms
+C: small pattern: 5 lines
+   t= 100 ms  pattern ON  2/5  background ON  3/95  firing  57%
+   t= 200 ms  pattern ON  2/5  background ON  3/95  firing  38%
+   t= 300 ms  pattern ON  2/5  background ON  3/95  firing  48%
+   t= 400 ms  pattern ON  5/5  background ON  3/95  firing  39%
+   t= 500 ms  pattern ON  5/5  background ON  2/95  firing  47%
+   t= 600 ms  pattern ON  5/5  background ON  2/95  firing  40%
+   all pattern ON first seen at: 400 ms
+D: big pattern: 20 lines
+   t= 100 ms  pattern ON  3/20  background ON  3/80  firing  58%
+   t= 200 ms  pattern ON  3/20  background ON  3/80  firing  39%
+   t= 300 ms  pattern ON  3/20  background ON  3/80  firing  49%
+   t= 400 ms  pattern ON 20/20  background ON  3/80  firing  39%
+   t= 500 ms  pattern ON 20/20  background ON  2/80  firing  47%
+   t= 600 ms  pattern ON 20/20  background ON  2/80  firing  40%
+   all pattern ON first seen at: 400 ms
+E: rare pattern: every 4th slot
+   t= 100 ms  pattern ON  3/10  background ON  3/90  firing  47%
+   t= 200 ms  pattern ON  3/10  background ON  3/90  firing  39%
+   t= 300 ms  pattern ON  3/10  background ON  3/90  firing  39%
+   t= 400 ms  pattern ON 10/10  background ON  3/90  firing  39%
+   t= 500 ms  pattern ON 10/10  background ON  3/90  firing  39%
+   t= 600 ms  pattern ON 10/10  background ON  3/90  firing  39%
+   all pattern ON first seen at: 400 ms
+F: noisy background: 30%
+   t= 100 ms  pattern ON  3/10  background ON  3/90  firing  57%
+   t= 200 ms  pattern ON  3/10  background ON  3/90  firing  41%
+   t= 300 ms  pattern ON  3/10  background ON  3/90  firing  61%
+   t= 400 ms  pattern ON  3/10  background ON  3/90  firing  51%
+   t= 500 ms  pattern ON  3/10  background ON  2/90  firing  46%
+   t= 600 ms  pattern ON  3/10  background ON  2/90  firing  55%
+   pattern never fully ON
+G: very noisy background: 50%
+   t= 100 ms  pattern ON  3/10  background ON  3/90  firing  51%
+   t= 200 ms  pattern ON  3/10  background ON  1/90  firing  39%
+   t= 300 ms  pattern ON  3/10  background ON  0/90  firing  39%
+   t= 400 ms  pattern ON 10/10  background ON  0/90  firing  40%
+   t= 500 ms  pattern ON 10/10  background ON  0/90  firing  40%
+   t= 600 ms  pattern ON 10/10  background ON  0/90  firing  40%
+   all pattern ON first seen at: 350 ms
+H: incomplete pattern: each showing only ~6 of 10 lines
+   t= 100 ms  pattern ON  3/10  background ON  3/90  firing  57%
+   t= 200 ms  pattern ON  3/10  background ON  3/90  firing  39%
+   t= 300 ms  pattern ON  3/10  background ON  3/90  firing  39%
+   t= 400 ms  pattern ON  3/10  background ON  3/90  firing  39%
+   t= 500 ms  pattern ON  3/10  background ON  2/90  firing  46%
+   t= 600 ms  pattern ON  3/10  background ON  2/90  firing  39%
+   pattern never fully ON
+I: no pattern switch ON at start (only 3 background ON)
+   t= 100 ms  pattern ON  0/10  background ON  3/90  firing  38%
+   t= 200 ms  pattern ON  0/10  background ON  3/90  firing  19%
+   t= 300 ms  pattern ON  0/10  background ON  3/90  firing  19%
+   t= 400 ms  pattern ON  0/10  background ON  3/90  firing  19%
+   t= 500 ms  pattern ON  0/10  background ON  3/90  firing  43%
+   t= 600 ms  pattern ON  0/10  background ON  3/90  firing  19%
+   pattern never fully ON
+J: A (0-9) for 300 ms, then B (40-49) for 600 ms; B has 3 switches ON at start
+   t= 100 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  50%
+   t= 200 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  66%
+   t= 300 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  58%
+   t= 400 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  57%
+   t= 500 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  57%
+   t= 600 ms  pattern ON  3/10  background ON  5/90  [A 3/10]  firing  68%
+   t= 700 ms  pattern ON  0/10  background ON  4/90  [A 2/10]  firing  58%
+   t= 800 ms  pattern ON  0/10  background ON  5/90  [A 3/10]  firing  39%
+   t= 900 ms  pattern ON  0/10  background ON  5/90  [A 3/10]  firing  37%
+   pattern never fully ON
+K: same, but B has NO switch ON at start
+   t= 100 ms  pattern ON  0/10  background ON  5/90  [A 3/10]  firing  46%
+   t= 200 ms  pattern ON  0/10  background ON  5/90  [A 3/10]  firing  39%
+   t= 300 ms  pattern ON  0/10  background ON 12/90  [A 10/10]  firing  49%
+   t= 400 ms  pattern ON  0/10  background ON 12/90  [A 10/10]  firing  65%
+   t= 500 ms  pattern ON  0/10  background ON 11/90  [A 9/10]  firing  39%
+   t= 600 ms  pattern ON  0/10  background ON 10/90  [A 8/10]  firing  54%
+   t= 700 ms  pattern ON  0/10  background ON 10/90  [A 8/10]  firing  63%
+   t= 800 ms  pattern ON  0/10  background ON 10/90  [A 8/10]  firing  53%
+   t= 900 ms  pattern ON  0/10  background ON 10/90  [A 8/10]  firing  42%
+   pattern never fully ON
