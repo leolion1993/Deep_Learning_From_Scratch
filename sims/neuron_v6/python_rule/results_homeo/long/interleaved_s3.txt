@@ -1,0 +1,25 @@
+mode interleaved, start random50; gate True (+40 us after own spike); inhibitor pull 30 nA, feed 10 lines; switch spread 10%; line L 4 um, input x0.08; latch cut; jumps x0.5; weaken x1.0; core-high level 0.25 V; calcium start 0.005; seed 3
+neuron 1 starters [0, 1, 3, 4, 6, 9, 10, 12, 16, 18, 19, 20, 21, 24, 28, 30, 33, 34, 36, 38, 39, 40, 43, 46, 47, 48, 49, 51, 54, 55, 58, 62, 64, 68, 69, 70, 72, 74, 78, 80, 81, 84, 85, 88, 89, 91, 92, 95, 96, 98]
+neuron 2 starters [0, 1, 2, 4, 5, 6, 7, 10, 12, 13, 14, 16, 26, 27, 29, 33, 34, 36, 38, 41, 44, 47, 48, 52, 53, 56, 57, 58, 61, 64, 65, 66, 68, 70, 71, 73, 75, 77, 80, 81, 85, 86, 89, 90, 92, 93, 94, 95, 96, 98]
+neuron 3 starters [1, 4, 5, 6, 7, 8, 10, 16, 17, 22, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 35, 39, 40, 43, 50, 51, 54, 59, 60, 61, 62, 65, 66, 67, 69, 71, 73, 74, 77, 79, 81, 82, 83, 84, 85, 91, 92, 95, 98, 99]
+neuron 4 starters [0, 2, 3, 7, 11, 13, 15, 16, 17, 19, 23, 24, 25, 26, 30, 31, 36, 38, 40, 41, 42, 45, 46, 51, 55, 57, 58, 61, 63, 64, 65, 66, 69, 72, 74, 75, 76, 79, 81, 82, 83, 85, 86, 90, 91, 92, 93, 94, 97, 98]
+patterns: {'A': [2, 32, 36, 37, 51, 67, 68, 71, 76, 91], 'B': [19, 35, 41, 43, 57, 58, 73, 75, 83, 98], 'C': [20, 25, 28, 45, 53, 64, 65, 69, 70, 99], 'D': [1, 4, 10, 16, 23, 49, 54, 61, 80, 92]}
+homeostasis ON: charge 0.02 V/s quiet, drain 1.0 V/s while spiking, range 0.245-0.328 V (gain x0.25-x2.0)
+t=  400 ms  n1: A4 B4 C0 D10 bg29 | n2: A4 B6 C0 D7 bg28 | n3: A5 B5 C5 D7 bg28 | n4: A5 B7 C5 D0 bg28  vh 0.28 0.29 0.29 0.28
+t=  800 ms  n1: A0 B0 C0 D10 bg14 | n2: A10 B10 C0 D0 bg20 | n3: A0 B0 C10 D0 bg15 | n4: A5 B7 C5 D0 bg24  vh 0.27 0.28 0.29 0.29
+t= 1200 ms  n1: A0 B0 C0 D10 bg4 | n2: A10 B10 C0 D0 bg9 | n3: A0 B0 C10 D0 bg4 | n4: A5 B7 C5 D0 bg23  vh 0.27 0.27 0.29 0.29
+t= 1600 ms  n1: A0 B0 C0 D10 bg0 | n2: A10 B10 C0 D0 bg2 | n3: A0 B0 C10 D0 bg1 | n4: A5 B7 C5 D0 bg22  vh 0.27 0.26 0.28 0.30
+t= 2000 ms  n1: A0 B0 C0 D10 bg0 | n2: A10 B10 C0 D0 bg2 | n3: A0 B0 C10 D0 bg0 | n4: A3 B7 C5 D0 bg22  vh 0.27 0.25 0.28 0.31
+t= 2400 ms  n1: A0 B0 C0 D10 bg0 | n2: A10 B10 C0 D0 bg1 | n3: A0 B0 C10 D0 bg0 | n4: A2 B7 C5 D0 bg22  vh 0.27 0.25 0.27 0.31
+t= 2800 ms  n1: A0 B0 C0 D10 bg0 | n2: A10 B10 C0 D0 bg0 | n3: A0 B0 C10 D0 bg0 | n4: A0 B7 C5 D0 bg22  vh 0.27 0.25 0.27 0.32
+t= 3200 ms  n1: A0 B0 C0 D10 bg0 | n2: A10 B10 C0 D0 bg0 | n3: A0 B0 C10 D0 bg0 | n4: A0 B7 C5 D0 bg22  vh 0.26 0.25 0.27 0.33
+t= 3600 ms  n1: A0 B0 C0 D10 bg0 | n2: A10 B10 C0 D0 bg0 | n3: A0 B0 C10 D0 bg0 | n4: A0 B7 C5 D0 bg22  vh 0.26 0.25 0.27 0.33
+t= 4000 ms  n1: A0 B0 C0 D10 bg0 | n2: A10 B10 C0 D0 bg0 | n3: A0 B0 C10 D0 bg0 | n4: A0 B6 C5 D0 bg22  vh 0.26 0.25 0.27 0.33
+t= 4400 ms  n1: A0 B0 C0 D10 bg1 | n2: A10 B10 C0 D0 bg0 | n3: A0 B0 C10 D0 bg0 | n4: A0 B6 C5 D0 bg19  vh 0.26 0.25 0.26 0.33
+t= 4800 ms  n1: A0 B0 C0 D10 bg1 | n2: A10 B10 C0 D0 bg0 | n3: A0 B0 C10 D0 bg0 | n4: A0 B6 C5 D0 bg19  vh 0.26 0.25 0.26 0.33
+spikes per showing, last 600 ms (neuron 1-4, inhibitor):
+  A:   0.1    1.9    0.0    0.0    4.0
+  B:   0.0    2.0    0.0    0.0    4.0
+  C:   0.0    0.0    3.9    0.0    7.0
+  D:   3.0    0.0    0.0    0.0    6.0
+  gap:   0.0    0.5    0.0    0.0    1.2
