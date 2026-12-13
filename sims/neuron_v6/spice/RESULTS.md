@@ -323,3 +323,12 @@ Run 3: calcium hovers 0.245-0.28 V around the growth stop (0.27 V); growth enabl
 the time after 100 ms. Start background switches 50, 60, 70 were never weakened (active only
 10% of slots). Calcium rises ~16 V/s while firing and saturates at 0.296 V (Python thread), so it
 mostly signals "firing or not", weakly the rate.
+
+### Run 4: Python thread's settings (2026-12-13, leo OK'd)
+Half-size jumps vp 1.427, vd 1.374 (q_jump.py: flips 15.0 -> 30.4 ms strengthen, 16.5 -> 34.2 ms weaken).
+Slow calcium vcatau 0.13, vcaw 1.36 (q_calcium.py, 10 lines nonstop: 0.10 V at 50 ms, 0.21 V at 150 ms,
+fade ~70 ms; same curve at 1,790 / 3,620 / 5,930 spikes/s, so calcium still tracks "firing or not", not rate).
+Stops th1 0.02, th3 0.12, th2 0.45. Run 3 wiring kept. 400 ms:
+pattern 10/10 by 67 ms; background 6 at 67 ms, 18 at 133 ms, 16 at 400 ms (run 3: 6);
+spikes pattern 356 / background-only slots 77 (run 3: 442 / 8). Calcium kept climbing to 0.228 V
+while firing fell, so growth was off from ~150 ms on; background grown before that was only slowly weakened.

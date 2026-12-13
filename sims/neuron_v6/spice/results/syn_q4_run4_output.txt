@@ -1,0 +1,8 @@
+sim 3584 s for 400 ms; values {'Cm': 5e-14, 'Wl': 0.42, 'Ll': 4.0, 'von': 1.06, 'vwth': 1.45, 'vilk': 1.35, 'vp': 1.427, 'vd': 1.374, 'vcaw': 1.36, 'vcathr': 0.25, 'vcatau': 0.13, 'Cca': 5e-13, 'vmth': 0.5, 'th1': 0.02, 'th2': 0.45, 'th3': 0.12, 'order': 1.0}
+t=   67 ms: ON [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 25, 39, 45, 50, 60, 70] (pattern 10/10, background 6); spikes 93 in last 67 ms; calcium 0.076 V (range 0.001-0.076); UP on 43% DN on 46% of time
+t=  133 ms: ON [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 22, 25, 29, 31, 40, 45, 50, 51, 54, 55, 58, 60, 64, 70, 72, 86, 89] (pattern 10/10, background 18); spikes 149 in last 67 ms; calcium 0.131 V (range 0.069-0.132); UP on 40% DN on 51% of time
+t=  200 ms: ON [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 22, 25, 29, 31, 40, 45, 50, 51, 54, 55, 58, 60, 64, 70, 72, 86, 89] (pattern 10/10, background 18); spikes 48 in last 67 ms; calcium 0.171 V (range 0.121-0.171); UP on 0% DN on 47% of time
+t=  266 ms: ON [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 22, 29, 31, 40, 45, 50, 51, 54, 55, 60, 64, 70, 72, 86, 89] (pattern 10/10, background 16); spikes 52 in last 67 ms; calcium 0.183 V (range 0.166-0.192); UP on 0% DN on 51% of time
+t=  333 ms: ON [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 22, 29, 31, 40, 45, 50, 51, 54, 55, 60, 64, 70, 72, 86, 89] (pattern 10/10, background 16); spikes 37 in last 67 ms; calcium 0.221 V (range 0.183-0.221); UP on 0% DN on 22% of time
+t=  400 ms: ON [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 22, 29, 31, 40, 45, 50, 51, 54, 55, 60, 64, 70, 72, 86, 89] (pattern 10/10, background 16); spikes 54 in last 67 ms; calcium 0.228 V (range 0.221-0.228); UP on 0% DN on 28% of time
+spikes in pattern slots 356, background-only slots 77
