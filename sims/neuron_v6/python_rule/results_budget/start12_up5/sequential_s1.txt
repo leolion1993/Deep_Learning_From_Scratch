@@ -1,0 +1,17 @@
+mode sequential, start random12; gate True (+40 us after own spike); inhibitor pull 30 nA, feed 10 lines; switch spread 10%; line L 4 um, input x0.08; latch cut; jumps x0.5; weaken x1.0; core-high level 0.25 V; calcium start 0.005; seed 1
+neuron 1 starters [12, 27, 28, 33, 36, 37, 56, 60, 63, 73, 84, 92]
+neuron 2 starters [2, 9, 38, 41, 42, 51, 55, 60, 67, 71, 85, 95]
+neuron 3 starters [2, 22, 41, 44, 46, 64, 76, 77, 83, 90, 96, 99]
+neuron 4 starters [8, 16, 22, 32, 39, 42, 48, 69, 71, 75, 77, 85]
+patterns: {'A': [2, 32, 36, 37, 51, 67, 68, 71, 76, 91], 'B': [19, 35, 41, 43, 57, 58, 73, 75, 83, 98], 'C': [20, 25, 28, 45, 53, 64, 65, 69, 70, 99], 'D': [1, 4, 10, 16, 23, 49, 54, 61, 80, 92]}
+switch budget 12
+homeostasis ON: charge 0.1 V/s quiet, drain 5.0 V/s while spiking, range 0.245-0.364 V (gain x0.25-x5.0)
+t=  400 ms  n1: A0 B1 C1 D1 bg7 | n2: A0 B1 C0 D0 bg6 | n3: A0 B2 C2 D0 bg6 | n4: A0 B1 C1 D1 bg7  vh 0.30 0.30 0.30 0.31
+t=  800 ms  n1: A0 B0 C1 D1 bg6 | n2: A0 B1 C0 D0 bg4 | n3: A0 B2 C2 D0 bg6 | n4: A0 B1 C1 D1 bg5  vh 0.30 0.32 0.32 0.34
+t= 1200 ms  n1: A0 B0 C1 D1 bg6 | n2: A0 B0 C0 D0 bg4 | n3: A0 B2 C2 D0 bg6 | n4: A0 B1 C1 D1 bg4  vh 0.32 0.35 0.34 0.36
+t= 1600 ms  n1: A0 B0 C0 D1 bg4 | n2: A0 B0 C0 D0 bg4 | n3: A0 B2 C0 D0 bg4 | n4: A0 B1 C0 D1 bg3  vh 0.35 0.34 0.32 0.36
+t= 2000 ms  n1: A0 B0 C0 D1 bg4 | n2: A0 B0 C0 D0 bg3 | n3: A0 B2 C0 D0 bg3 | n4: A0 B1 C0 D9 bg2  vh 0.35 0.35 0.34 0.33
+t= 2400 ms  n1: A0 B0 C0 D0 bg3 | n2: A0 B0 C0 D0 bg3 | n3: A0 B1 C0 D0 bg3 | n4: A0 B1 C0 D0 bg2  vh 0.36 0.36 0.35 0.36
+spikes per showing, last 600 ms (neuron 1-4, inhibitor):
+  D:   0.7    0.2    0.4    0.6    3.3
+  gap:   0.1    0.4    0.2    0.1    1.7

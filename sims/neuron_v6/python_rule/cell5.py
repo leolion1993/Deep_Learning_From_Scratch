@@ -88,12 +88,12 @@ START = sys.argv[2] if len(sys.argv) > 2 else "compete"
 TT = float(sys.argv[3]) if len(sys.argv) > 3 else 2.4
 if START == "pattern":
     starters = [pats["A"][:3], pats["B"][:3], pats["C"][:3], []]
-elif START == "random50":   # leo 2026-12-13: 50 of 100 switches on per neuron, scattered at random
+elif START.startswith("random"):   # leo 2026-12-13: N of 100 switches on per neuron, scattered at random (random12 = budget)
     srng = np.random.default_rng(100 + int(os.environ.get("SEED", 7)))
-    starters = [sorted(srng.choice(100, 50, replace=False).tolist()) for _ in range(NL)]
+    starters = [sorted(srng.choice(100, int(START[6:]), replace=False).tolist()) for _ in range(NL)]
 else:   # compete: neurons 1 and 2 both start on pattern A (different lines), 3 on B, 4 on C
     starters = [pats["A"][:3], pats["A"][3:6], pats["B"][:3], pats["C"][:3]]
-used = set(sum(starters, [])) if START != "random50" else set()
+used = set(sum(starters, [])) if not START.startswith("random") else set()
 pats["D"] = sorted([l for l in free if l not in taken and l not in used][:10])
 nslot = int(round(TT / SLOT))
 if mode == "interleaved":

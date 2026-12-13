@@ -32,3 +32,9 @@ gated inhibitor 40 us, calcium brake, jumps x0.5, no latch).
 - mixed: 4 of 4 perfect, background 0 at 2.4 s
 - sequential: 0 of 4. Neurons start with 50 ON (over budget) and are still over budget (~17 ON) when each 0.6 s block ends, so nothing new can grow.
 - tried (results_budget/sag/): over budget, all ON switches drift off at 2 V/s -> everything collapses to ~0 switches, nothing learned. Removed.
+
+## 12 random starters (= budget, leo 2026-12-13 20:13), results_budget/start12, start12_up5
+- x2 turn-up: mixed 1 of 4 perfect (others 2-3 patterns claimed), sequential 0 of 4
+- x5 turn-up: mixed 1 of 4, sequential 0 of 4
+Trace: with ~2 lines per pattern each, all 4 neurons fire weakly and the inhibitor splits the firing
+between them (0.4-1.4 spikes per showing each); nobody fires enough to reach the calcium learning start.
