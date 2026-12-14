@@ -15,3 +15,5 @@ up to a network that adapts its own connections without an external training loo
   capacitor neuron core.
 - `two_neurons.py`, `Two_neurons_Learning.py`: two connected neurons, then learning between them.
 - `neuronlearning.py`, `learn_spiking.py`: learning rules for spiking neurons.
+- `photocell_neuron.py`: a photocell charging a capacitor that fires through an output
+  when it passes a threshold (needs `matplotlib` for the plot).
