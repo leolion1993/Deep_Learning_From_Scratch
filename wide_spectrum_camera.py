@@ -1,7 +1,8 @@
-# Wide-spectrum camera: the 27x27 camera from camera_27x27.py, widened from red/green/blue
-# to 9 bands, from deep ultraviolet (260 nm) to thermal infrared (10 um).
+# Wide-spectrum camera: the camera from camera_27x27.py, widened from red/green/blue
+# to 9 bands, from deep ultraviolet (260 nm) to thermal infrared (10 um), and made
+# bigger: 81x81 patches.
 #
-# Each of the 729 patches has 9 neurons, one per band. Each neuron works like the RGB
+# Each of the 6,561 patches has 9 neurons, one per band. Each neuron works like the RGB
 # ones: detectors for its own band charge its capacitor, detectors for the neighboring
 # bands are wired the other way round and drain it, and it fires when the capacitor
 # reaches its threshold.
@@ -16,11 +17,14 @@
 # "lens" is two aluminum mirrors, which reflect UV through thermal IR.
 #
 # Light: real measured sunlight (the ASTM G173 standard spectrum, downloaded on first run).
-# The scene: white paper with red, green and blue ink squares, a green leaf and a dab of
-# zinc oxide sunscreen. Their reflectance curves are typed in by hand from the shapes of
-# published measurements (not the measured data files themselves).
-# Thermal: objects glow by their own temperature. Temperatures come from a simple
-# heat balance: sunlight absorbed versus heat carried off by the air (and sweat, for the leaf).
+# The scene: a person in a garden, holding a hot mug, with sunscreen on one cheek, next to
+# a leafy plant, with grass below and blue sky behind. A normal photo can't be used: it has
+# no UV or IR in it. So the scene is drawn from materials, and each material's reflectance
+# curve is typed in by hand from the shapes of published measurements (not the measured
+# data files themselves).
+# Thermal: everything glows by its own temperature. Skin and the mug have fixed temperatures
+# (body heat, hot drink); the rest come from a simple heat balance: sunlight absorbed
+# versus heat carried off by the air (and by evaporating water, for leaves).
 
 import os
 import math
@@ -30,9 +34,9 @@ import matplotlib.pyplot as plt
 
 rng = np.random.default_rng(1)
 
-patches = 27                   # 27x27 patches = the picture's pixels
-spots = patches * 3            # 81x81 detector spots
-fine = spots * 3               # 243x243: the scene is drawn 3 times finer than the spots
+patches = 81                   # 81x81 patches = the picture's pixels
+spots = patches * 3            # 243x243 detector spots
+fine = spots * 3               # 729x729: the scene is drawn 3 times finer than the spots
 
 # ---------------- Sunlight (real, measured) ----------------
 sun_file = "ASTMG173.csv"
@@ -55,41 +59,49 @@ paper = curve([(220, 0.20), (300, 0.35), (350, 0.55), (400, 0.78), (450, 0.85), 
 def step_up(edge):
     return 1.0 / (1.0 + np.exp(-(wavelengths - edge) / 12))
 
-# Printing inks absorb UV, color the visible, and are see-through in infrared,
-# so in IR an ink square looks like the paper under it.
-ink_uv = 0.15 + 0.85 * step_up(400)
-ink_ir = step_up(730)
-floor = 0.06
-def ink(visible):
-    amount = np.maximum(visible, ink_ir) * ink_uv
-    return paper * (floor + (1 - floor) * amount)
+# Dyes absorb UV, color the visible, and are see-through in infrared,
+# so in IR a dyed shirt looks like plain white cotton.
+dye_uv = 0.15 + 0.85 * step_up(400)
+dye_ir = step_up(730)
+cotton = 0.95 * paper
+
+leaf = curve([(220, 0.04), (400, 0.05), (450, 0.06), (500, 0.08), (550, 0.14), (600, 0.09),
+              (670, 0.05), (700, 0.12), (750, 0.48), (800, 0.52), (1100, 0.50), (1200, 0.45),
+              (1300, 0.47), (1450, 0.22), (1550, 0.33), (1650, 0.38), (1700, 0.37)])
+skin = curve([(220, 0.05), (300, 0.08), (365, 0.15), (400, 0.20), (450, 0.28), (500, 0.32), (540, 0.30),
+              (575, 0.30), (600, 0.45), (650, 0.58), (700, 0.62), (900, 0.62), (970, 0.55), (1100, 0.60),
+              (1200, 0.50), (1300, 0.50), (1450, 0.10), (1550, 0.20), (1700, 0.25)])   # light skin
+zinc_oxide = 0.1 + 0.9 * step_up(385)     # mineral sunscreen: blocks light below ~380 nm
 
 materials = {
-    "paper": paper,
-    "red ink": ink(step_up(590)),
-    "green ink": ink(step_up(490) * (1 - step_up(580))),
-    "blue ink": ink(1 - step_up(510)),
-    "leaf": curve([(220, 0.04), (400, 0.05), (450, 0.06), (500, 0.08), (550, 0.14), (600, 0.09),
-                   (670, 0.05), (700, 0.12), (750, 0.48), (800, 0.52), (1100, 0.50), (1200, 0.45),
-                   (1300, 0.47), (1450, 0.22), (1550, 0.33), (1650, 0.38), (1700, 0.37)]),
-    "sunscreen": curve([(220, 0.04), (360, 0.05), (375, 0.15), (390, 0.60), (420, 0.80), (700, 0.82),
-                        (1300, 0.75), (1450, 0.50), (1550, 0.60), (1700, 0.55)]),
+    "paper": paper,            # not in the scene: the white reference the chip is designed around
+    "sky": np.minimum(1.0, 0.3 * (450 / wavelengths) ** 4),   # blue sky (scattered sunlight)
+    "grass": leaf,
+    "leaves": leaf,
+    "skin": skin,
+    "sunscreen": (0.8 * skin + 0.15) * zinc_oxide,   # a white-ish layer on skin
+    "hair": curve([(220, 0.03), (500, 0.04), (600, 0.06), (700, 0.10), (850, 0.18), (1000, 0.25),
+                   (1300, 0.32), (1450, 0.25), (1700, 0.30)]),   # dark brown hair
+    "blue shirt": cotton * (0.06 + 0.94 * np.maximum(1 - step_up(510), dye_ir) * dye_uv),
+    "mug": curve([(220, 0.10), (300, 0.15), (360, 0.30), (400, 0.70), (450, 0.82), (1700, 0.80)]),  # white glazed
 }
-emissivity = {"paper": 0.93, "red ink": 0.93, "green ink": 0.93, "blue ink": 0.93,
-              "leaf": 0.97, "sunscreen": 0.95}   # how well each glows at 10 um (1 = perfect)
+emissivity = {"paper": 0.93, "sky": 1.0, "grass": 0.97, "leaves": 0.97, "skin": 0.98, "sunscreen": 0.96,
+              "hair": 0.95, "blue shirt": 0.90, "mug": 0.92}   # how well each glows at 10 um (1 = perfect)
 
-# ---------------- Temperatures (simple heat balance) ----------------
+# ---------------- Temperatures ----------------
 air = 25.0                     # degrees C
-card_cooling = 25.0            # W/m2 per degree: air carrying heat off one face of a card
-leaf_cooling = 50.0            # a leaf loses heat from both faces
-leaf_sweat = 250.0             # W/m2 the leaf loses by evaporating water
-temperature = {}
+temperature = {
+    "skin": 34.0, "sunscreen": 34.0,   # the body keeps skin near 34 C
+    "mug": 60.0,                       # hot drink
+    "sky": -30.0,                      # a clear sky glows like something very cold at 10 um
+}
+cooling = {"paper": 25.0, "grass": 50.0, "leaves": 50.0, "hair": 40.0, "blue shirt": 40.0}   # W/m2 per degree
+sweat = {"grass": 250.0, "leaves": 250.0}   # W/m2 carried off by evaporating water
 for name, reflect in materials.items():
-    absorbed = np.sum(sun * (1 - reflect)) * 5.0   # W/m2 (5 nm steps)
-    if name == "leaf":
-        temperature[name] = air + (absorbed - leaf_sweat) / leaf_cooling
-    else:
-        temperature[name] = air + absorbed / card_cooling
+    if name not in temperature:
+        absorbed = np.sum(sun * (1 - reflect)) * 5.0   # W/m2 of sunlight absorbed (5 nm steps)
+        temperature[name] = air + (absorbed - sweat.get(name, 0.0)) / cooling[name]
+# (The shirt is also warmed by the body under it; that's ignored.)
 
 # ---------------- Optics: two aluminum mirrors ----------------
 f_number = 1.0                 # fast optics, which the thermal band needs
@@ -204,15 +216,37 @@ diode_gain = 1 + rng.normal(0, mismatch, (patches, patches, 8, 3, 3, 8))
 bolo_gain = 1 + rng.normal(0, bolo_trim, (patches, patches, 3, 3))
 neuron_threshold = threshold * (1 + rng.normal(0, threshold_mismatch, (patches, patches, 9)))
 
-# ---------------- The scene ----------------
+# ---------------- The scene: a person in a garden ----------------
 names = list(materials)
-layout = np.zeros((fine, fine), dtype=int)       # 0 = paper
-tile = fine // 3
-for k, name in enumerate(["red ink", "green ink", "blue ink", "leaf", "sunscreen"]):
-    ty, tx = divmod(k, 3)
-    y0 = ty * tile + 10
-    x0 = tx * tile + 10
-    layout[y0:y0 + tile - 20, x0:x0 + tile - 20] = names.index(name)
+layout = np.full((fine, fine), names.index("sky"))
+y, x = np.mgrid[0:fine, 0:fine] / fine        # 0 to 1 across the picture
+
+def paint(name, where):
+    layout[where] = names.index(name)
+
+def ellipse(cx, cy, rx, ry, angle=0.0):
+    dx = x - cx
+    dy = y - cy
+    c, s_ = math.cos(angle), math.sin(angle)
+    return ((dx * c + dy * s_) / rx) ** 2 + ((-dx * s_ + dy * c) / ry) ** 2 <= 1
+
+paint("grass", y > 0.75 + 0.02 * np.sin(x * 20))
+# A leafy plant on the left: a stem and 40 leaf-shaped ellipses
+paint("leaves", (abs(x - 0.2) < 0.01) & (y > 0.35))
+for k in range(40):
+    cy = rng.uniform(0.25, 0.8)
+    cx = 0.2 + rng.uniform(-0.15, 0.15) * (0.4 + (cy - 0.25))
+    paint("leaves", ellipse(cx, cy, 0.045, 0.016, rng.uniform(0, math.pi)))
+# The person on the right
+paint("blue shirt", ellipse(0.62, 0.82, 0.21, 0.3) & (y > 0.5))
+paint("skin", (abs(x - 0.62) < 0.035) & (y > 0.42) & (y < 0.53))        # neck
+paint("skin", ellipse(0.62, 0.32, 0.1, 0.13))                           # face
+paint("hair", ellipse(0.62, 0.27, 0.11, 0.11) & (y < 0.25))             # hair on top
+paint("hair", ellipse(0.585, 0.31, 0.012, 0.008) | ellipse(0.655, 0.31, 0.012, 0.008))   # eyes
+paint("sunscreen", ellipse(0.565, 0.37, 0.035, 0.03))                   # sunscreen on one cheek
+paint("skin", ellipse(0.47, 0.67, 0.05, 0.04))                          # hand
+paint("mug", (x > 0.37) & (x < 0.46) & (y > 0.58) & (y < 0.72))         # mug held in the hand
+paint("mug", ellipse(0.37, 0.65, 0.03, 0.04) & ~ellipse(0.37, 0.65, 0.015, 0.022) & (x < 0.37))   # handle
 
 def blur_1d(image, axis):
     reach = 3
@@ -275,10 +309,9 @@ def look_at(layout):
 
 # ---------------- Run ----------------
 print("detector sizes (um across):", " ".join(f"{b}: {s:.1f}" for b, s in zip(bands, side)))
-print("temperatures (C):", " ".join(f"{n}: {t:.0f}" for n, t in temperature.items()))
 print("wiring (rows = neurons, columns = detector bands):")
 print(np.round(wiring, 2))
-print("running 6,561 neurons for 5 ms...")
+print("running 59,049 neurons for 5 ms...")
 rates = look_at(layout)
 
 # Rates for each material: average over patches that sit fully on it
@@ -286,17 +319,20 @@ patch_material = layout.reshape(patches, 9, patches, 9)
 print()
 print("fire rate, spikes per second")
 print("material    " + "".join(b.rjust(14) for b in bands))
-material_rates = {}
 for k, name in enumerate(names):
     inside = np.all(patch_material == k, axis=(1, 3))
-    material_rates[name] = rates[inside].mean(axis=0)
-    print(name.ljust(12) + "".join(str(round(r)).rjust(14) for r in material_rates[name]))
+    if inside.any():
+        print(name.ljust(12) + "".join(str(round(r)).rjust(14) for r in rates[inside].mean(axis=0)))
+print()
+print("temperatures (C):", " ".join(f"{n}: {temperature[n]:.0f}" for n in names if n != "paper"))
 
 # ---------------- Pictures ----------------
-# Each band: its rate divided by its rate on white paper (white balance, done in Python),
-# except thermal, which is scaled from its lowest to highest rate.
-paper_rates = np.maximum(material_rates["paper"], 1.0)
-fig, axes = plt.subplots(2, 5, figsize=(15, 6.4))
+# Each band: its rate divided by the rate white paper would give (white balance, done in
+# Python from the paper currents: rate = net current / (capacitance x threshold)).
+# Thermal is scaled from its lowest to highest rate.
+paper_net = (wiring * paper_current[None, :]).sum(axis=1) * 9
+paper_rates = np.maximum(paper_net / (capacitance * threshold), 1.0)
+fig, axes = plt.subplots(2, 5, figsize=(16, 7.4))
 rgb = np.minimum(rates[:, :, [4, 3, 2]] / paper_rates[[4, 3, 2]], 1.0)
 axes[0][0].imshow(rgb, interpolation="nearest")
 axes[0][0].set_title("normal view\n(red, green, blue neurons)", fontsize=10)
@@ -312,7 +348,7 @@ for b in range(9):
 for ax in axes.flat:
     ax.set_xticks([])
     ax.set_yticks([])
-fig.suptitle("Wide-spectrum camera in sunlight. Top row: red, green, blue ink. Middle: leaf, sunscreen. Around: white paper")
+fig.suptitle("Wide-spectrum camera in sunlight: a person with a hot mug and sunscreen on one cheek, a leafy plant, grass and sky")
 plt.tight_layout()
 plt.savefig("wide_spectrum_camera.png")
 plt.show()
