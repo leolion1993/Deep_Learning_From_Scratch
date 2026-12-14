@@ -30,3 +30,5 @@ up to a network that adapts its own connections without an external training loo
 - `side_by_side_test.py`: colors placed side by side on the grid vs the same light blended.
 - `neuron_array.py`: a 3x3 grid of 9 color neurons (27 diodes + 1 capacitor each)
   covering a 9x9 image, one fire rate per patch.
+- `physical_neuron_array.py`: the same 9-neuron grid behind a lens, looking at printed
+  cards in daylight, with photon noise, dark current, leakage, mismatch and reset time.
