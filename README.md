@@ -34,6 +34,10 @@ up to a network that adapts its own connections without an external training loo
   cards in daylight, with photon noise, dark current, leakage, mismatch and reset time.
 - `color_neurons_physical.py`: physical red, green and blue neurons. Diodes wired one way
   charge the capacitor, reversed diodes drain it; together they give each color card its own pattern.
+- `spice/run_neuron_spice.py`, `spice/neuron_axon_hillock.cir`: one red neuron simulated in
+  ngspice with the open SkyWater 130 nm (SKY130) models: real photodiode junctions and an
+  axon-hillock spike circuit (two inverters, feedback cap, reset transistors) instead of a
+  Python `if`. Compares fire rate and energy per spike with the Python model (`neuron_spice.png`).
 - `camera_picture.py`: a red, green and blue neuron in each of the 9 patches; their fire
   rates are turned back into a 3x3 picture of what the array sees.
 - `mnist_camera.py`: the same camera looking at printed MNIST handwritten digits

@@ -1,0 +1,48 @@
+* One red neuron (27 photodiodes) with an axon-hillock spike circuit
+* Process: SkyWater SKY130 open PDK, typical corner, 1.8 V transistors.
+* The run script (run_neuron_spice.py) fills in the {...} numbers.
+
+.include "{lib}"
+.option gmin=1e-16 reltol=1e-4 method=gear
+
+* ---------------- Supplies ----------------
+VDD  vdd 0 {vdd}        $ powers the two inverters
+VPD  vpd 0 {vdd}        $ the far side of the charging photodiodes (kept separate to measure it)
+VPW  vpw 0 {vdd}        $ gate bias of the reset path (full on = fastest reset)
+
+* ---------------- Photodiodes on node "mem" ----------------
+* Light-made current is a current source across each real SKY130 junction diode.
+* The diode brings its real capacitance and its real forward/reverse behavior.
+* Sizes: 10 um x 10 um full diode, scaled by the wiring strength (area ~ strength).
+*
+* Charging diodes (red x1.0, blue x0.18): isolated p-well (anode = mem) inside deep n-well (cathode = vpd).
+* Light pushes current from vpd INTO mem.
+DRED  mem vpd sky130_fd_pr__model__parasitic__diode_pw2dn m=9 area={a_red}e12  pj={p_red}e6
+IRED  vpd mem {i_red}
+DBLU  mem vpd sky130_fd_pr__model__parasitic__diode_pw2dn m=9 area={a_blu}e12  pj={p_blu}e6
+IBLU  vpd mem {i_blu}
+* Draining diodes (green x0.69): n-well (cathode = mem) in the p-substrate (anode = ground).
+* Light pulls current OUT of mem. Near 0 V this diode can forward-bias: that is real here.
+DGRN  0 mem sky130_fd_pr__model__parasitic__diode_ps2nw m=9 area={a_grn}e12  pj={p_grn}e6
+IGRN  mem 0 {i_grn}
+
+* ---------------- Axon hillock ----------------
+* Inverter 1 (long channel so its crossing current stays small while mem creeps up)
+XP1 n1 mem vdd vdd sky130_fd_pr__pfet_01v8 w=0.42 l=0.5
+XN1 n1 mem 0   0   sky130_fd_pr__nfet_01v8 w=0.42 l=0.5
+* Inverter 2 (minimum size) -> spike output
+XP2 out n1 vdd vdd sky130_fd_pr__pfet_01v8 w=0.84 l=0.15
+XN2 out n1 0   0   sky130_fd_pr__nfet_01v8 w=0.42 l=0.15
+* Feedback capacitor: kicks mem up when the spike starts, down when it ends
+CFB out mem {cfb}
+* Reset path: while out is high, pull mem down
+XR1 mem out r 0 sky130_fd_pr__nfet_01v8 w=0.42 l=0.15
+XR2 r   vpw rs 0 sky130_fd_pr__nfet_01v8 w=0.42 l=0.15
+VRS rs 0 0              $ 0 V meter: the charge the reset pulls off mem
+
+.ic v(mem)=0
+.control
+tran {tstep} {tstop} 0 {tmax} uic
+wrdata {out} v(mem) v(out) i(VDD) i(VPD) i(VRS)
+.endc
+.end
