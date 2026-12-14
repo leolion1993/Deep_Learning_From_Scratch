@@ -1,14 +1,13 @@
-# Red neuron (physical): one neuron with 27 photodiodes behind a lens, looking at
-# printed cards in daylight, with the same flaws as physical_neuron_array.py.
+# Color neurons (physical): a red, a green and a blue neuron. Each has 27 photodiodes
+# behind a lens, looking at printed cards in daylight, with the same flaws as
+# physical_neuron_array.py.
 #
-# The idea: the neuron sees all three colors, but only red adds charge.
-# - Red diodes charge the capacitor (+).
-# - Green and blue diodes are wired the other way round, so their current
-#   drains the capacitor (-). Green drains harder than blue, because green
-#   light overlaps red the most. On a chip the strength is set by diode size:
-#   green diodes 1.5 times bigger, blue diodes half size.
-# Anything with a lot of green or blue in it (white, gray, yellow, cyan...)
-# drains as fast as it charges, so it stays quiet. Only red wins.
+# The idea: each neuron sees all three colors, but only its own color adds charge.
+# - Its own color's diodes charge the capacitor (+).
+# - The other two colors' diodes are wired the other way round, so their current
+#   drains the capacitor (-). How hard each one drains is set by diode size on a chip.
+# Anything with too much of the other colors in it drains faster than it charges,
+# so the neuron stays quiet. Only its own color wins.
 
 import math
 import random
@@ -59,7 +58,12 @@ def reflect(ink, w):
 peak_current = 30e-12          # amps, a white card on a green diode
 color_peaks = [450, 540, 600]  # nm: blue, green, red diode filters (same as before)
 color_width = 50               # nm
-wiring = [-0.5, -1.5, +1.0]    # blue drains (half size), green drains (1.5x size), red charges
+# Wiring for each neuron: (blue, green, red) diodes. + charges, - drains, size = strength
+neurons = {
+    "red":   [-0.5, -1.5, +1.0],   # green drains hard: green light spills into the red diodes
+    "green": [-0.6, +1.0, -1.0],   # green sits in the middle, so both neighbors drain
+    "blue":  [+1.0, -1.2, -0.5],   # green drains hard: green light spills into the blue diodes
+}
 dark_current = 1e-15           # amps per diode
 mismatch = 0.05                # each diode up to about 5% off
 
@@ -95,9 +99,10 @@ steps = 50000                  # 5 milliseconds per card
 
 # Fixed flaws, made once like on a real chip
 diode_gain = [[[1 + random.gauss(0, mismatch) for color in range(3)] for sx in range(3)] for sy in range(3)]
-my_threshold = threshold * (1 + random.gauss(0, 0.02))
+neuron_threshold = {name: threshold * (1 + random.gauss(0, 0.02)) for name in neurons}
 
-def look_at(ink):
+def look_at(neuron, ink):
+    wiring = neurons[neuron]
     per_diode = ink_currents(ink)
     charge_current = 0.0       # from the red diodes, into the capacitor
     drain_current = 0.0        # from the green and blue diodes, out of the capacitor
@@ -127,28 +132,30 @@ def look_at(ink):
         voltage = voltage - voltage / leak_time * dt
         if voltage < 0.0:
             voltage = 0.0      # the capacitor can't be drained below empty
-        if voltage >= my_threshold:
+        if voltage >= neuron_threshold[neuron]:
             spikes = spikes + 1
             voltage = 0.0
             hold = int(reset_time / dt)
     return spikes / (steps * dt), charge_current, drain_current
 
 cards = ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "white", "gray"]
-rates = []
-print("card      charging   draining   fire rate")
+rates = {}
+print("fire rate, spikes per second")
+print("card        red neuron  green neuron  blue neuron")
 for ink in cards:
-    rate, charge, drain = look_at(ink)
-    rates.append(rate)
-    print(ink.ljust(9), str(round(charge * 1e12)).rjust(5), "pA", str(round(drain * 1e12)).rjust(6), "pA",
-          str(round(rate)).rjust(8), "spikes per second")
+    rates[ink] = [look_at(neuron, ink)[0] for neuron in neurons]
+    print(ink.ljust(9), "".join(str(round(r)).rjust(12) for r in rates[ink]))
 
-# Plot: fire rate for each card, bars in the card's color
-swatch = {"red": "#d62728", "orange": "#ff8c1a", "yellow": "#f2d21b", "green": "#2ca02c",
-          "cyan": "#17becf", "blue": "#1f5fd6", "magenta": "#d61fd6", "white": "#f4f4f4", "gray": "#999999"}
-plt.figure(figsize=(9, 4))
-plt.bar(cards, [r / 1000 for r in rates], color=[swatch[c] for c in cards], edgecolor="black")
+# Plot: for each card, the fire rate of the red, green and blue neuron
+plt.figure(figsize=(11, 4))
+bar_colors = ["#d62728", "#2ca02c", "#1f5fd6"]
+for n, neuron in enumerate(neurons):
+    plt.bar([i + (n - 1) * 0.27 for i in range(len(cards))], [rates[ink][n] / 1000 for ink in cards],
+            width=0.27, color=bar_colors[n], label=neuron + " neuron")
+plt.xticks(range(len(cards)), [ink + " card" for ink in cards])
 plt.ylabel("fire rate (thousand spikes per second)")
-plt.title("Red neuron: red diodes charge, green and blue diodes drain")
+plt.title("Each neuron: its own color charges, the other two drain")
+plt.legend()
 plt.tight_layout()
-plt.savefig("red_neuron_physical.png")
+plt.savefig("color_neurons_physical.png")
 plt.show()
