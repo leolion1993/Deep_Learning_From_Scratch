@@ -5,19 +5,22 @@
 
 import matplotlib.pyplot as plt
 
-# Photocell: amps of current per unit of light (same for all 9 cells)
-photocell_gain = 1.5e-6
+# Tuned for very low power and very fast: a tiny capacitor and tiny currents.
+# A smaller capacitor fills faster (faster spikes) and holds less energy per spike.
+
+# Photocell (photodiode): current when lit, about 1 nanoamp in room light
+cell_current = 1e-9    # amps
 
 # Capacitor
-capacitance = 100e-6   # 100 microfarads
-threshold = 1.0        # volts
+capacitance = 1e-12    # 1 picofarad
+threshold = 0.5        # volts
 voltage = 0.0
 
 # Time
-dt = 0.001             # 1 millisecond per step
-steps = 4000           # 4 seconds
+dt = 1e-7              # 0.1 microsecond per step
+steps = 40000          # 4 milliseconds
 
-# Light patterns on the 3x3 grid (1 = lit, 0 = dark), one per second
+# Light patterns on the 3x3 grid (1 = lit, 0 = dark), one per millisecond
 one_cell = [[0, 0, 0],
             [0, 1, 0],
             [0, 0, 0]]
@@ -34,7 +37,6 @@ dark = [[0, 0, 0],
         [0, 0, 0],
         [0, 0, 0]]
 
-brightness = 100       # light on a lit cell
 
 times = []
 voltages = []
@@ -43,11 +45,11 @@ spike_times = []
 for step in range(steps):
     t = step * dt
 
-    if t < 1.0:
+    if t < 0.001:
         pattern = one_cell
-    elif t < 2.0:
+    elif t < 0.002:
         pattern = x_shape
-    elif t < 3.0:
+    elif t < 0.003:
         pattern = all_cells
     else:
         pattern = dark
@@ -56,22 +58,28 @@ for step in range(steps):
     current = 0.0
     for row in pattern:
         for cell in row:
-            light = cell * brightness
-            current = current + photocell_gain * light
+            current = current + cell * cell_current
 
     # The total current fills the capacitor: dV = I / C * dt
     voltage = voltage + current / capacitance * dt
 
     # Past the threshold: discharge through the output
     if voltage >= threshold:
-        print("t", round(t, 3), "s  FIRE!")
+        print("t", round(t * 1e6, 1), "us  FIRE!")
         spike_times.append(t)
         voltage = 0.0
 
-    times.append(t)
+    times.append(t * 1000)   # in milliseconds for the plot
     voltages.append(voltage)
 
+# Energy: each spike dumps the capacitor's stored energy, 1/2 * C * V^2
+energy_per_spike = 0.5 * capacitance * threshold ** 2
+seconds = steps * dt
+average_power = energy_per_spike * len(spike_times) / seconds
+
 print("total spikes:", len(spike_times))
+print("energy per spike:", energy_per_spike * 1e12, "picojoules")
+print("average power:", round(average_power * 1e9, 3), "nanowatts")
 
 # Plot the capacitor voltage and the output spikes
 fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(9, 5))
@@ -80,13 +88,13 @@ top.plot(times, voltages)
 top.axhline(threshold, color="red", linestyle="--", label="threshold")
 top.set_ylabel("capacitor voltage (V)")
 top.legend(loc="lower right")
-top.set_title("1 cell lit | X shape (5 lit) | all 9 lit | dark")
+top.set_title("1 pF capacitor:  1 cell lit | X shape (5 lit) | all 9 lit | dark")
 
-bottom.vlines(spike_times, 0, 1)
+bottom.vlines([t * 1000 for t in spike_times], 0, 1)
 bottom.set_ylim(0, 1.2)
 bottom.set_yticks([])
 bottom.set_ylabel("output spikes")
-bottom.set_xlabel("time (s)")
+bottom.set_xlabel("time (ms)")
 
 plt.tight_layout()
 plt.savefig("photocell_array_neuron.png")
