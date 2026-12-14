@@ -27,3 +27,4 @@ up to a network that adapts its own connections without an external training loo
   the fire-rate tracker working the valve.
 - `color_test.py`: fire rate of the color neuron for red, green, blue, yellow, cyan,
   magenta and white light.
+- `side_by_side_test.py`: colors placed side by side on the grid vs the same light blended.
