@@ -46,6 +46,16 @@ designs = {
     "1b + 2 together":      {"junction": 2,  "light_side": 10, "starved": True},
     # Leak fix: inverter 2 made of longer (1 um) transistors, which leak far less when off
     "1b + leak fix":        {"junction": 2,  "light_side": 10, "starved": False, "inv2_l": 1.0},
+    # Snap: a p-transistor that pushes current into mem as soon as inverter 1's output
+    # starts to fall, so mem races through the region where inverter 1 wastes current.
+    "1b + leak fix + snap": {"junction": 2,  "light_side": 10, "starved": False, "inv2_l": 1.0, "snap": True},
+    # The snap only pays off once inverter 1 is also current-limited (fix 2). Its feedback
+    # current is limited to about 1 nA too, so it can't fight the reset. Feedback cap 3 fF.
+    # KNOWN PROBLEM: in dim light (0.1x room light and below) this one gets stuck half-way
+    # through a spike, with the feedback and a half-on reset balancing each other. It then
+    # stops firing and draws about 6 nA. The snap-only version has the same problem below 0.1x.
+    "1b + leak fix + snap + fix 2": {"junction": 2, "light_side": 10, "starved": True, "inv2_l": 1.0,
+                                     "snap": "limited", "cfb": 3e-15},
 }
 
 
@@ -67,6 +77,11 @@ def simulate(design, light, cfb, tstop, name="fix"):
                                   "XP2 out n1 vdd vdd sky130_fd_pr__pfet_01v8 w=0.84 l=%g" % design["inv2_l"])
         netlist = netlist.replace("XN2 out n1 0   0   sky130_fd_pr__nfet_01v8 w=0.42 l=0.15",
                                   "XN2 out n1 0   0   sky130_fd_pr__nfet_01v8 w=0.42 l=%g" % design["inv2_l"])
+    if design.get("snap") == "limited":
+        netlist = netlist.replace("* Inverter 2", "XFBH fh vbp vdd vdd sky130_fd_pr__pfet_01v8 w=0.42 l=1\n"
+                                  "XFB mem n1 fh vdd sky130_fd_pr__pfet_01v8 w=0.42 l=1   $ snap (positive feedback)\n* Inverter 2")
+    elif design.get("snap"):
+        netlist = netlist.replace("* Inverter 2", "XFB mem n1 vdd vdd sky130_fd_pr__pfet_01v8 w=0.42 l=1   $ snap (positive feedback)\n* Inverter 2")
     # inverter 2 on its own (same voltage) supply, so its energy can be counted apart
     netlist = netlist.replace("XP2 out n1 vdd vdd", "XP2 out n1 vdd2 vdd2")
     netlist = netlist.replace("VDD  vdd 0 {vdd}", "VDD  vdd 0 {vdd}\nVDD2 vdd2 0 {vdd}")
@@ -129,7 +144,9 @@ all_results = {}
 for name, design in designs.items():
     # rough capacitance guess from the junction size, just to pick simulation length
     cap_guess = 0.8e-12 * (design["junction"] / 10) ** 1.5 + 0.03e-12
-    if design["starved"]:
+    if "cfb" in design:
+        cfb = design["cfb"]
+    elif design["starved"]:
         # With the current-limited inverter the reset stays on until mem is already at 0 V,
         # so the feedback cap's kick always lands below 0. Keep it small: about 10% of the node.
         cfb = 0.1 * cap_guess
