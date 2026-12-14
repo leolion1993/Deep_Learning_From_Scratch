@@ -8,11 +8,12 @@ import matplotlib.pyplot as plt
 # Tuned for very low power and very fast: a tiny capacitor and tiny currents.
 # A smaller capacitor fills faster (faster spikes) and holds less energy per spike.
 
-# Photocell (photodiode): current when lit, about 1 nanoamp in room light
-cell_current = 1e-9    # amps
+# Photodiode: a 10 x 10 micron silicon photodiode gives about 30 picoamps in room light
+cell_current = 30e-12  # amps
 
-# Capacitor
-capacitance = 1e-12    # 1 picofarad
+# Capacitor: 10 femtofarads, about what the 9 tiny photodiodes and the wire
+# connecting them already have, so no separate capacitor is needed on a chip
+capacitance = 10e-15   # 10 femtofarads
 threshold = 0.5        # volts
 voltage = 0.0
 
@@ -78,8 +79,8 @@ seconds = steps * dt
 average_power = energy_per_spike * len(spike_times) / seconds
 
 print("total spikes:", len(spike_times))
-print("energy per spike:", energy_per_spike * 1e12, "picojoules")
-print("average power:", round(average_power * 1e9, 3), "nanowatts")
+print("energy per spike:", energy_per_spike * 1e15, "femtojoules")
+print("average power:", round(average_power * 1e12, 1), "picowatts")
 
 # Plot the capacitor voltage and the output spikes
 fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(9, 5))
@@ -88,7 +89,7 @@ top.plot(times, voltages)
 top.axhline(threshold, color="red", linestyle="--", label="threshold")
 top.set_ylabel("capacitor voltage (V)")
 top.legend(loc="lower right")
-top.set_title("1 pF capacitor:  1 cell lit | X shape (5 lit) | all 9 lit | dark")
+top.set_title("10 fF capacitor:  1 cell lit | X shape (5 lit) | all 9 lit | dark")
 
 bottom.vlines([t * 1000 for t in spike_times], 0, 1)
 bottom.set_ylim(0, 1.2)

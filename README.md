@@ -18,4 +18,4 @@ up to a network that adapts its own connections without an external training loo
 - `photocell_neuron.py`: a photocell charging a capacitor that fires through an output
   when it passes a threshold (needs `matplotlib` for the plot).
 - `photocell_array_neuron.py`: the same neuron with a 3x3 grid of 9 photocells all
-  feeding one capacitor, tuned for low power and speed (1 pF cap, 1 nA photodiodes).
+  feeding one capacitor, tuned for low power and speed (10 µm photodiodes, 10 fF).
