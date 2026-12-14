@@ -38,3 +38,5 @@ up to a network that adapts its own connections without an external training loo
   rates are turned back into a 3x3 picture of what the array sees.
 - `mnist_camera.py`: the same camera looking at printed MNIST handwritten digits
   (downloads `mnist.npz` on first run).
+- `camera_27x27.py`: the same camera scaled to 27x27 patches (2,187 neurons, 59,049
+  diodes), run on MNIST digits and the color cards. Uses numpy; takes about 5 minutes.
