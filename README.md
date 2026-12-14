@@ -23,3 +23,5 @@ up to a network that adapts its own connections without an external training loo
   blue, green and red color ranges, all feeding one capacitor.
 - `red_seeking_neuron.py`: the color neuron with a gate per color and a fire-rate
   tracker; it learns to fire for red and stay quiet for blue and green.
+- `single_valve_neuron.py`: all 27 diodes through one valve into the capacitor, with
+  the fire-rate tracker working the valve.
