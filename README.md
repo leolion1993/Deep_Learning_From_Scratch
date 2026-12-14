@@ -28,4 +28,5 @@ up to a network that adapts its own connections without an external training loo
 - `color_test.py`: fire rate of the color neuron for red, green, blue, yellow, cyan,
   magenta and white light.
 - `side_by_side_test.py`: colors placed side by side on the grid vs the same light blended.
-- `neuron_array.py`: 9 diode-capacitor stacks in a 3x3 grid, one neuron per spot.
+- `neuron_array.py`: a 3x3 grid of 9 color neurons (27 diodes + 1 capacitor each)
+  covering a 9x9 image, one fire rate per patch.
