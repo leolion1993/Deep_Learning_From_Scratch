@@ -32,3 +32,5 @@ up to a network that adapts its own connections without an external training loo
   covering a 9x9 image, one fire rate per patch.
 - `physical_neuron_array.py`: the same 9-neuron grid behind a lens, looking at printed
   cards in daylight, with photon noise, dark current, leakage, mismatch and reset time.
+- `red_neuron_physical.py`: one physical red neuron. Red diodes charge the capacitor,
+  green and blue diodes are wired reversed to drain it.
