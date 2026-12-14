@@ -19,3 +19,5 @@ up to a network that adapts its own connections without an external training loo
   when it passes a threshold (needs `matplotlib` for the plot).
 - `photocell_array_neuron.py`: the same neuron with a 3x3 grid of 9 photocells all
   feeding one capacitor, tuned for low power and speed (10 µm photodiodes, 10 fF).
+- `color_photodiode_neuron.py`: 27 photodiodes, 3 per grid spot with overlapping
+  blue, green and red color ranges, all feeding one capacitor.
