@@ -203,38 +203,39 @@ def color_cards(named_images):
         cards[name] = (shown, ink_card(image))
     return cards
 
-# MNIST digits: two of each, 0 to 9
-digit_cards = {}
-for digit in range(10):
-    for k, index in enumerate(np.where(mnist["y_test"] == digit)[0][:2]):
-        card = digit_card(index)
-        shown = 1 - mnist["x_test"][index] / 255
-        digit_cards["digit " + str(digit) + ("" if k == 0 else " ")] = (shown, card)
-print("MNIST digits")
-show(digit_cards, "MNIST digits through the 27x27 neuron camera", "camera_27x27_mnist.png", rows=2)
+if __name__ == "__main__":
+    # MNIST digits: two of each, 0 to 9
+    digit_cards = {}
+    for digit in range(10):
+        for k, index in enumerate(np.where(mnist["y_test"] == digit)[0][:2]):
+            card = digit_card(index)
+            shown = 1 - mnist["x_test"][index] / 255
+            digit_cards["digit " + str(digit) + ("" if k == 0 else " ")] = (shown, card)
+    print("MNIST digits")
+    show(digit_cards, "MNIST digits through the 27x27 neuron camera", "camera_27x27_mnist.png", rows=2)
 
-print("Solid colors")
-show(color_cards({ink: solid(ink) for ink in ["red", "green", "blue", "yellow", "cyan", "magenta"]}),
-     "Solid colors, 27x27 camera", "camera_27x27_solid_colors.png")
+    print("Solid colors")
+    show(color_cards({ink: solid(ink) for ink in ["red", "green", "blue", "yellow", "cyan", "magenta"]}),
+         "Solid colors, 27x27 camera", "camera_27x27_solid_colors.png")
 
-print("Two colors side by side")
-show(color_cards({
-    "red | green": side_by_side("red", "green"),
-    "red | blue": side_by_side("red", "blue"),
-    "green | blue": side_by_side("green", "blue"),
-    "yellow | blue": side_by_side("yellow", "blue"),
-    "cyan | red": side_by_side("cyan", "red"),
-    "magenta | green": side_by_side("magenta", "green"),
-}), "Two colors side by side, 27x27 camera", "camera_27x27_side_by_side.png")
+    print("Two colors side by side")
+    show(color_cards({
+        "red | green": side_by_side("red", "green"),
+        "red | blue": side_by_side("red", "blue"),
+        "green | blue": side_by_side("green", "blue"),
+        "yellow | blue": side_by_side("yellow", "blue"),
+        "cyan | red": side_by_side("cyan", "red"),
+        "magenta | green": side_by_side("magenta", "green"),
+    }), "Two colors side by side, 27x27 camera", "camera_27x27_side_by_side.png")
 
-print("Checkerboards")
-show(color_cards({
-    "red/green big": checker("red", "green", fine // 3),
-    "red/green small": checker("red", "green", fine // 9),
-    "red/green tiny": checker("red", "green", fine // 27),
-    "black/white big": checker("black", "white", fine // 3),
-    "black/white small": checker("black", "white", fine // 9),
-    "black/white tiny": checker("black", "white", fine // 27),
-}), "Checkerboards, 27x27 camera", "camera_27x27_checkerboards.png")
+    print("Checkerboards")
+    show(color_cards({
+        "red/green big": checker("red", "green", fine // 3),
+        "red/green small": checker("red", "green", fine // 9),
+        "red/green tiny": checker("red", "green", fine // 27),
+        "black/white big": checker("black", "white", fine // 3),
+        "black/white small": checker("black", "white", fine // 9),
+        "black/white tiny": checker("black", "white", fine // 27),
+    }), "Checkerboards, 27x27 camera", "camera_27x27_checkerboards.png")
 
-plt.show()
+    plt.show()
