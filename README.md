@@ -38,6 +38,8 @@ up to a network that adapts its own connections without an external training loo
   ngspice with the open SkyWater 130 nm (SKY130) models: real photodiode junctions and an
   axon-hillock spike circuit (two inverters, feedback cap, reset transistors) instead of a
   Python `if`. Compares fire rate and energy per spike with the Python model (`neuron_spice.png`).
+- `spice/try_fixes.py`: the same SPICE neuron with smaller diodes, small junctions, and a
+  current-limited first inverter, compared side by side (`neuron_spice_fixes.png`).
 - `camera_picture.py`: a red, green and blue neuron in each of the 9 patches; their fire
   rates are turned back into a 3x3 picture of what the array sees.
 - `mnist_camera.py`: the same camera looking at printed MNIST handwritten digits
