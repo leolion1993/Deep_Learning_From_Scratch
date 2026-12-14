@@ -34,3 +34,5 @@ up to a network that adapts its own connections without an external training loo
   cards in daylight, with photon noise, dark current, leakage, mismatch and reset time.
 - `color_neurons_physical.py`: physical red, green and blue neurons. Diodes wired one way
   charge the capacitor, reversed diodes drain it; together they give each color card its own pattern.
+- `camera_picture.py`: a red, green and blue neuron in each of the 9 patches; their fire
+  rates are turned back into a 3x3 picture of what the array sees.
