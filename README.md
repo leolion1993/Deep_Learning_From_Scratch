@@ -15,4 +15,3 @@ up to a network that adapts its own connections without an external training loo
   capacitor neuron core.
 - `two_neurons.py`, `Two_neurons_Learning.py`: two connected neurons, then learning between them.
 - `neuronlearning.py`, `learn_spiking.py`: learning rules for spiking neurons.
-- `sims/`: larger simulations (see each folder's own README).
