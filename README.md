@@ -25,3 +25,5 @@ up to a network that adapts its own connections without an external training loo
   tracker; it learns to fire for red and stay quiet for blue and green.
 - `single_valve_neuron.py`: all 27 diodes through one valve into the capacitor, with
   the fire-rate tracker working the valve.
+- `color_test.py`: fire rate of the color neuron for red, green, blue, yellow, cyan,
+  magenta and white light.
