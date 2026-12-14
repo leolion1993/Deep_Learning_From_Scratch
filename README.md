@@ -36,3 +36,5 @@ up to a network that adapts its own connections without an external training loo
   charge the capacitor, reversed diodes drain it; together they give each color card its own pattern.
 - `camera_picture.py`: a red, green and blue neuron in each of the 9 patches; their fire
   rates are turned back into a 3x3 picture of what the array sees.
+- `mnist_camera.py`: the same camera looking at printed MNIST handwritten digits
+  (downloads `mnist.npz` on first run).
