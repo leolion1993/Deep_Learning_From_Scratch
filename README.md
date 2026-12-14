@@ -21,3 +21,5 @@ up to a network that adapts its own connections without an external training loo
   feeding one capacitor, tuned for low power and speed (10 µm photodiodes, 10 fF).
 - `color_photodiode_neuron.py`: 27 photodiodes, 3 per grid spot with overlapping
   blue, green and red color ranges, all feeding one capacitor.
+- `red_seeking_neuron.py`: the color neuron with a gate per color and a fire-rate
+  tracker; it learns to fire for red and stay quiet for blue and green.
