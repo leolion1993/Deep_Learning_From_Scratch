@@ -2,12 +2,13 @@
 # behind a lens, looking at printed cards in daylight, with the same flaws as
 # physical_neuron_array.py.
 #
-# The idea: each neuron sees all three colors, but only its own color adds charge.
+# The idea: each neuron sees all three colors.
 # - Its own color's diodes charge the capacitor (+).
-# - The other two colors' diodes are wired the other way round, so their current
-#   drains the capacitor (-). How hard each one drains is set by diode size on a chip.
-# Anything with too much of the other colors in it drains faster than it charges,
-# so the neuron stays quiet. Only its own color wins.
+# - Diodes wired the other way round drain the capacitor (-). How hard each one
+#   charges or drains is set by diode size on a chip.
+# The drains only cancel the overlap between the diodes' color ranges, so together
+# the three neurons give each card its own pattern: red fires red, yellow fires
+# red and green, white fires all three, gray all three but slower, black almost none.
 
 import math
 import random
@@ -36,6 +37,8 @@ def step_up(wavelength, edge):
 def reflect(ink, w):
     if ink == "white":
         amount = 1.0
+    elif ink == "black":
+        amount = 0.0
     elif ink == "gray":
         amount = 0.4
     elif ink == "red":
@@ -58,11 +61,14 @@ def reflect(ink, w):
 peak_current = 30e-12          # amps, a white card on a green diode
 color_peaks = [450, 540, 600]  # nm: blue, green, red diode filters (same as before)
 color_width = 50               # nm
-# Wiring for each neuron: (blue, green, red) diodes. + charges, - drains, size = strength
+# Wiring for each neuron: (blue, green, red) diodes. + charges, - drains, size = strength.
+# The drains are just strong enough to cancel the color overlap, not more, so mixed
+# colors still get through: yellow fires red and green, white fires all three.
+# (Sizes found by fitting: what wiring makes each card give the pattern we want?)
 neurons = {
-    "red":   [-0.5, -1.5, +1.0],   # green drains hard: green light spills into the red diodes
-    "green": [-0.6, +1.0, -1.0],   # green sits in the middle, so both neighbors drain
-    "blue":  [+1.0, -1.2, -0.5],   # green drains hard: green light spills into the blue diodes
+    "red":   [+0.18, -0.69, +1.0],   # a little blue charge too, so magenta still fires red
+    "green": [-0.36, +1.0, -0.33],   # green sits in the middle, so both neighbors drain
+    "blue":  [+1.0, -0.46, +0.14],   # a little red charge too, so magenta still fires blue
 }
 dark_current = 1e-15           # amps per diode
 mismatch = 0.05                # each diode up to about 5% off
@@ -138,7 +144,7 @@ def look_at(neuron, ink):
             hold = int(reset_time / dt)
     return spikes / (steps * dt), charge_current, drain_current
 
-cards = ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "white", "gray"]
+cards = ["red", "orange", "yellow", "green", "cyan", "blue", "magenta", "white", "gray", "black"]
 rates = {}
 print("fire rate, spikes per second")
 print("card        red neuron  green neuron  blue neuron")
