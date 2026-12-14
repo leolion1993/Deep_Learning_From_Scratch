@@ -17,3 +17,5 @@ up to a network that adapts its own connections without an external training loo
 - `neuronlearning.py`, `learn_spiking.py`: learning rules for spiking neurons.
 - `photocell_neuron.py`: a photocell charging a capacitor that fires through an output
   when it passes a threshold (needs `matplotlib` for the plot).
+- `photocell_array_neuron.py`: the same neuron with a 3x3 grid of 9 photocells all
+  feeding one capacitor.
