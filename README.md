@@ -1,0 +1,18 @@
+# Deep Learning From Scratch
+
+Building a self-learning analog neuron network from the ground up.
+
+## Goal
+
+Design and build a network of analog neurons that learns on its own: starting from
+the behavior of a single neuron, through the circuits and models that implement it,
+up to a network that adapts its own connections without an external training loop.
+
+## What's here
+
+- `neuron.py`: a first single neuron with weighted inputs and a bias.
+- `synapse.py`: synapses whose weight is set by a bank of switches, feeding a leaky
+  capacitor neuron core.
+- `two_neurons.py`, `Two_neurons_Learning.py`: two connected neurons, then learning between them.
+- `neuronlearning.py`, `learn_spiking.py`: learning rules for spiking neurons.
+- `sims/`: larger simulations (see each folder's own README).
