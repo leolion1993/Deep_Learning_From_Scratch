@@ -6,6 +6,7 @@
 #         collecting the light from around it (how pixel photodiodes in cameras keep
 #         their capacitance low). ASSUMPTION: it still collects all the light; SPICE
 #         can't check that, a real one would collect somewhat less.
+#   Leak fix: inverter 2 built from longer (1 um) transistors, on the small-junction version.
 #   Fix 2: current-limited first inverter: an extra p-transistor on top, biased so
 #     inverter 1 can never draw more than about 1 nA. Its pull-down transistor is made
 #     longer (weaker) so the neuron still fires at about 0.4 V instead of dropping lower.
@@ -43,6 +44,8 @@ designs = {
     "1b: small junctions":  {"junction": 2,  "light_side": 10, "starved": False},
     "2: current-limited inverter 1":  {"junction": 10, "light_side": 10, "starved": True},
     "1b + 2 together":      {"junction": 2,  "light_side": 10, "starved": True},
+    # Leak fix: inverter 2 made of longer (1 um) transistors, which leak far less when off
+    "1b + leak fix":        {"junction": 2,  "light_side": 10, "starved": False, "inv2_l": 1.0},
 }
 
 
@@ -59,6 +62,11 @@ def simulate(design, light, cfb, tstop, name="fix"):
     if design["starved"]:
         old = netlist[netlist.index("XP1 "):netlist.index("* Inverter 2")]
         netlist = netlist.replace(old, starved_inverter + "\n")
+    if design.get("inv2_l"):
+        netlist = netlist.replace("XP2 out n1 vdd vdd sky130_fd_pr__pfet_01v8 w=0.84 l=0.15",
+                                  "XP2 out n1 vdd vdd sky130_fd_pr__pfet_01v8 w=0.84 l=%g" % design["inv2_l"])
+        netlist = netlist.replace("XN2 out n1 0   0   sky130_fd_pr__nfet_01v8 w=0.42 l=0.15",
+                                  "XN2 out n1 0   0   sky130_fd_pr__nfet_01v8 w=0.42 l=%g" % design["inv2_l"])
     # inverter 2 on its own (same voltage) supply, so its energy can be counted apart
     netlist = netlist.replace("XP2 out n1 vdd vdd", "XP2 out n1 vdd2 vdd2")
     netlist = netlist.replace("VDD  vdd 0 {vdd}", "VDD  vdd 0 {vdd}\nVDD2 vdd2 0 {vdd}")
@@ -90,6 +98,11 @@ def measure(design, light, cfb, cap_guess):
     # inverter 2's leakage while the neuron just sits there (measured mid-way between spikes)
     middle = np.argmin(abs(t - (t[up[-2]] + t[up[-1]]) / 2))
     r["energy_leak"] = vdd * i_vdd2[middle] / r["rate"]
+    r["leak_current"] = i_vdd2[middle]
+    up_edges = np.where((out[:-1] < vdd / 2) & (out[1:] >= vdd / 2))[0]
+    down_edges = np.where((out[:-1] >= vdd / 2) & (out[1:] < vdd / 2))[0]
+    later = [d for d in down_edges if d > up[-2]]
+    r["width"] = t[later[0]] - t[up[-2]] if later else float("nan")
     r["energy_light"] = vdd * np.trapezoid(i_vpd[a:b], t[a:b]) / n
     r["mem_low"] = mem[a:b].min()
     r["threshold"] = mem[starts[-1]] if len(starts) else float("nan")
@@ -111,7 +124,7 @@ def tune_cfb(design, cap_guess):
     return c2
 
 
-lights = [0.001, 0.01, 0.1, 1, 10, 100, 1000]
+lights = [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000]
 all_results = {}
 for name, design in designs.items():
     # rough capacitance guess from the junction size, just to pick simulation length
@@ -128,6 +141,7 @@ for name, design in designs.items():
     print("\n%s  (feedback cap %.0f fF)" % (name, cfb * 1e15))
     print("  at room light: node capacitance %.0f fF, fires at %.3f V, resets to %.3f V" % (
         room["cap"] * 1e15, room["threshold"], room["mem_low"]))
+    print("  inverter 2 resting leak %.3g A, spike width %.0f ns" % (room["leak_current"], room["width"] * 1e9))
     print("   light    rate/s   energy/spike  = inverter 1 + inverter 2 (of which resting leak)   photocurrent/spike   circuit power")
     for r in rows:
         if r["rate"] > 0:
