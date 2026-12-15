@@ -62,6 +62,9 @@ def python_rate(current):
     return 1.0 / (py_reset_time - py_leak_time * math.log(1 - py_threshold / top))
 
 
+# Note: this first check lets the simulator take long time steps (tstop / 2000). That is fine
+# in room light and brighter, but in dim light it overstates the energy per spike (by about
+# 1.5x at 1/1000 room light). try_fixes.py caps the step at 10 us and has the corrected numbers.
 def simulate(light, tstop, name="run", currents=diode_current):
     p = {"lib": lib, "vdd": vdd, "cfb": cfb, "tstop": tstop, "tstep": tstop / 20000,
          "tmax": tstop / 2000, "out": os.path.join(work, name + ".txt")}

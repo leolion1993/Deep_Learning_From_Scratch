@@ -17,6 +17,7 @@ import math
 import os
 import subprocess
 import numpy as np
+from multiprocessing import Pool
 import matplotlib.pyplot as plt
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -48,20 +49,22 @@ designs = {
     "1b + leak fix":        {"junction": 2,  "light_side": 10, "starved": False, "inv2_l": 1.0},
     # Snap: a p-transistor that pushes current into mem as soon as inverter 1's output
     # starts to fall, so mem races through the region where inverter 1 wastes current.
-    "1b + leak fix + snap": {"junction": 2,  "light_side": 10, "starved": False, "inv2_l": 1.0, "snap": True},
+    "1b + leak fix + snap": {"junction": 2,  "light_side": 10, "starved": False, "inv2_l": 1.0, "snap": True,
+                             "max_step": 1e-6},
     # The snap only pays off once inverter 1 is also current-limited (fix 2). Its feedback
     # current is limited to about 1 nA too, so it can't fight the reset. Feedback cap 3 fF.
-    # KNOWN PROBLEM: in dim light (0.1x room light and below) this one gets stuck half-way
-    # through a spike, with the feedback and a half-on reset balancing each other. It then
-    # stops firing and draws about 6 nA. The snap-only version has the same problem below 0.1x.
+    # Simulator note: with the snap, the circuit has a balance point half-way through a spike
+    # that is UNSTABLE (a real chip falls off it within microseconds). If the simulator takes
+    # steps much longer than a microsecond it can't see that and wrongly sits there forever.
+    # So these runs cap the time step at 1 us ("max_step"). They are slower to simulate.
     "1b + leak fix + snap + fix 2": {"junction": 2, "light_side": 10, "starved": True, "inv2_l": 1.0,
-                                     "snap": "limited", "cfb": 3e-15},
+                                     "snap": "limited", "cfb": 3e-15, "max_step": 1e-6},
 }
 
 
 def simulate(design, light, cfb, tstop, name="fix"):
     p = {"lib": lib, "vdd": vdd, "cfb": cfb, "tstop": tstop, "tstep": tstop / 20000,
-         "tmax": tstop / 2000, "out": os.path.join(work, name + ".txt")}
+         "tmax": min(tstop / 2000, design.get("max_step", 10e-6)), "out": os.path.join(work, name + ".txt")}
     for c in diode_current:
         side = design["junction"] * math.sqrt(strength[c])             # um, square junction
         p["a_" + c] = side * side
@@ -95,13 +98,19 @@ def simulate(design, light, cfb, tstop, name="fix"):
     return d[:, 0], d[:, 1], d[:, 3], -d[:, 5], -d[:, 7], -d[:, 9]
 
 
-def measure(design, light, cfb, cap_guess):
+def measure(design, light, cfb, cap_guess, name="fix"):
     current = net_current * (design["light_side"] / 10) ** 2 * light
     period = cap_guess * 0.5 / current
-    t, mem, out, i_vdd, i_vpd, i_vdd2 = simulate(design, light, cfb, max(12 * period, 50e-6))
+    # Time steps are at most 10 us (1 us with the snap): longer steps get the dim-light energy wrong.
+    # Small steps are slow, so each run simulates at most 20 s (3 s with the snap).
+    tstop = max(8 * period, 50e-6)
+    if "max_step" in design:
+        tstop = min(max(6 * period, 50e-6), 3.0)
+    tstop = min(tstop, 20.0)
+    t, mem, out, i_vdd, i_vpd, i_vdd2 = simulate(design, light, cfb, tstop, name)
     up = np.where((out[:-1] < vdd / 2) & (out[1:] >= vdd / 2))[0]
     starts = np.where((out[:-1] < 0.05) & (out[1:] >= 0.05))[0]
-    r = {"light": light, "rate": 0.0}
+    r = {"light": light, "rate": 0.0, "sim_time": tstop}
     if len(up) < 3:
         return r
     a, b = up[1], up[-1]
@@ -139,7 +148,7 @@ def tune_cfb(design, cap_guess):
     return c2
 
 
-lights = [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000]
+lights = [0.001, 0.01, 0.1, 1, 10, 100, 1000]
 all_results = {}
 for name, design in designs.items():
     # rough capacitance guess from the junction size, just to pick simulation length
@@ -152,7 +161,9 @@ for name, design in designs.items():
         cfb = 0.1 * cap_guess
     else:
         cfb = tune_cfb(design, cap_guess)
-    rows = [measure(design, L, cfb, cap_guess) for L in lights]
+    with Pool() as pool:    # one ngspice run per light level, in parallel
+        rows = pool.starmap(measure, [(design, L, cfb, cap_guess, "run%d_%g" % (len(all_results), L))
+                                      for L in lights])
     all_results[name] = rows
     room = rows[lights.index(1)]
     print("\n%s  (feedback cap %.0f fF)" % (name, cfb * 1e15))
@@ -166,7 +177,21 @@ for name, design in designs.items():
                 r["light"], r["rate"], r["energy"], r["energy_inv1"], r["energy_inv2"], r["energy_leak"],
                 r["energy_light"], r["energy"] * r["rate"]))
         else:
-            print("  %6g  no spikes" % r["light"])
+            print("  %6g  fewer than 3 spikes in %.3g s simulated" % (r["light"], r["sim_time"]))
+
+# ---------------- Minimum light of the best version ----------------
+# Below some light level the node's leakage wins and it stops short of the flip point.
+# Long runs with normal steps: either the node levels off (never fires) or it reaches a spike.
+best = designs["1b + leak fix + snap + fix 2"]
+plain = dict(best, max_step=1.0)    # no step limit needed: we only watch the slow creep
+print("\nminimum light, best version (400 s simulated each):")
+for L in [0.00001, 0.00003, 0.00005, 0.0001]:
+    t, mem, out, i_vdd, i_vpd, i_vdd2 = simulate(plain, L, best["cfb"], 400.0, "minlight")
+    after_start = t > 1e-3
+    if mem[after_start].max() > 0.39:
+        print("  %g x room light: reaches the flip point and fires" % L)
+    else:
+        print("  %g x room light: node levels off at %.3f V and never fires" % (L, mem[-1]))
 
 # ---------------- Plots ----------------
 fig, ax = plt.subplots(1, 2, figsize=(13, 4.8))
